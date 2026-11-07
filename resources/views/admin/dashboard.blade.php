@@ -136,6 +136,8 @@
         </div>
     </div>
 
+    @include('partials.zona_rawan')
+
 </div>
 
 @endsection

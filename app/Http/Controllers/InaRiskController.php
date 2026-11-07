@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\InaRiskService;
+use App\Services\RekapBahaya;
 use Illuminate\Http\Request;
 
 class InaRiskController extends Controller
@@ -55,5 +56,46 @@ class InaRiskController extends Controller
         } catch (\Throwable $e) {
             return response()->json(['message' => $e->getMessage()], 503);
         }
+    }
+
+    /**
+     * Hitung indeks SEMUA jenis bahaya satu rumah (untuk rekap zona rawan di dashboard).
+     * POST /inarisk/bahaya/{id}
+     */
+    public function analisisBahaya($id, InaRiskService $inaRisk)
+    {
+        set_time_limit(180);
+
+        $akses = \App\Services\WilayahAkses::dariSession();
+        $rumah = \Illuminate\Support\Facades\DB::table('rumah')->where('id_rumah', (int) $id)->first();
+        if (!$rumah || (!$akses->isGlobal() && !$akses->mencakup($rumah))) {
+            return response()->json(['message' => 'Rumah tidak ditemukan atau di luar wilayah Anda.'], 404);
+        }
+
+        try {
+            return response()->json($inaRisk->perbaruiSemuaBahaya((int) $id));
+        } catch (\Throwable $e) {
+            return response()->json(['message' => $e->getMessage()], 503);
+        }
+    }
+
+    /**
+     * Rekap penduduk di zona rawan per jenis bahaya, sesuai wilayah akun (dan filter dashboard GMLS/BPBD).
+     * GET /zona-rawan/rekap?provinsi=&kabupaten=&kecamatan=
+     */
+    public function rekap(Request $request, RekapBahaya $rekap)
+    {
+        $akses = \App\Services\WilayahAkses::dariSession();
+
+        $filter = [];
+        if ($akses->isGlobal() || $akses->hanyaLihat()) {
+            $filter['id_provinsi'] = $request->query('provinsi');
+        }
+        if ($akses->isGlobal()) {
+            $filter['id_kabupaten'] = $request->query('kabupaten');
+            $filter['id_kecamatan'] = $request->query('kecamatan');
+        }
+
+        return response()->json($rekap->hitung($akses, array_map(fn($v) => is_numeric($v) ? (int) $v : null, $filter)));
     }
 }

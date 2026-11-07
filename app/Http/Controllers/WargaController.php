@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Services\WilayahAkses;
 use App\Services\DataYatim;
+use App\Services\LogAktivitas;
 
 class WargaController extends Controller
 {
@@ -125,10 +126,13 @@ class WargaController extends Controller
                 }
 
                 $dataBaru = json_decode($item->data_baru, true);
+                $sebelum = LogAktivitas::potret($item->id_warga);
 
                 DB::table('warga')->where('id_warga', $item->id_warga)->update(array_merge($dataBaru, [
                     'updated_at' => now()
                 ]));
+                LogAktivitas::catat('setujui', $sebelum, LogAktivitas::potret($item->id_warga),
+                    "Pengajuan #{$id} dari warga disetujui. Alasan warga: " . ($item->alasan_perubahan ?? '-'));
 
                 DB::table('pengajuan_update')->where('id_pengajuan', $id)->update([
                     'status' => 'disetujui',
@@ -157,6 +161,13 @@ class WargaController extends Controller
             $item = DB::table('pengajuan_update')->where('id_pengajuan', $id)->first();
             if (!$item || $item->status !== 'pending') {
                 return redirect()->back()->with('error', 'Pengajuan tidak ditemukan atau sudah diproses.');
+            }
+
+            // Yang dicatat: data yang diminta warga (tidak diterapkan)
+            $sebelum = LogAktivitas::potret($item->id_warga);
+            if ($sebelum) {
+                LogAktivitas::catat('tolak', $sebelum, array_merge($sebelum, array_intersect_key((array) json_decode($item->data_baru, true), $sebelum)),
+                    "Pengajuan #{$id} ditolak, data tidak diubah. Alasan warga: " . ($item->alasan_perubahan ?? '-'));
             }
 
             DB::table('pengajuan_update')->where('id_pengajuan', $id)->update([
@@ -272,6 +283,7 @@ class WargaController extends Controller
             DB::transaction(function () use ($request, $id, $kkTujuan, $pindahRumah) {
                 $oldWarga = DB::table('warga')->where('id_warga', $id)->first();
                 if (!$oldWarga) throw new \Exception("Data warga tidak ditemukan.");
+                $sebelum = LogAktivitas::potret($id);
 
                 $id_rumah = $oldWarga->id_rumah;
                 $id_kk_lama = $oldWarga->id_kk;
@@ -296,6 +308,9 @@ class WargaController extends Controller
                         'latitude' => $request->latitude, 'longitude' => $request->longitude,
                         'updated_at' => now(),
                     ], $koordinatBerubah ? ['zona_dianalisis_at' => null] : []));
+                    if ($koordinatBerubah) {
+                        DB::table('rumah_bahaya')->where('id_rumah', $id_rumah)->delete();
+                    }
                 } else {
                     $id_rumah = DB::table('rumah')->insertGetId([
                         'alamat_lengkap' => $request->alamat_lengkap, 'id_rt' => $request->id_rt, 'id_rw' => $request->id_rw,
@@ -348,6 +363,8 @@ class WargaController extends Controller
 
                 // KK / rumah lama yang kini kosong ikut dihapus
                 DataYatim::bersihkan($id_kk_lama, $oldWarga->id_rumah);
+
+                LogAktivitas::catat('edit', $sebelum, LogAktivitas::potret($id));
             });
 
             $pesan = $pindahRumah
@@ -371,6 +388,7 @@ class WargaController extends Controller
         try {
             $hapus = DB::transaction(function () use ($id) {
                 $warga = DB::table('warga')->where('id_warga', $id)->first(['id_kk', 'id_rumah']);
+                LogAktivitas::catat('hapus', LogAktivitas::potret($id), null);
                 DB::table('pengajuan_update')->where('id_warga', $id)->delete();
                 DB::table('warga')->where('id_warga', $id)->delete();
 
@@ -392,6 +410,85 @@ class WargaController extends Controller
             return redirect()->back()->with('success', $pesan);
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Gagal menghapus data warga: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Tandai warga meninggal dunia: data dipindah ke arsip warga_meninggal, lalu warga dikeluarkan
+     * dari daftar penduduk & Kartu Keluarganya. KK/rumah ikut dibersihkan bila tidak ada anggota lain.
+     */
+    public function meninggal(Request $request, $id)
+    {
+        if ($tolak = $this->cekHakKelolaWarga($id)) {
+            return redirect()->back()->with('error', $tolak);
+        }
+
+        $request->validate([
+            'tanggal_meninggal' => 'required|date|before_or_equal:today',
+            'keterangan'        => 'nullable|string|max:255',
+        ], [
+            'tanggal_meninggal.required'        => 'Tanggal meninggal wajib diisi.',
+            'tanggal_meninggal.before_or_equal' => 'Tanggal meninggal tidak boleh melebihi hari ini.',
+        ]);
+
+        try {
+            $hasil = DB::transaction(function () use ($request, $id) {
+                $warga = DB::table('warga')->where('id_warga', $id)->lockForUpdate()->first();
+                $rumah = $warga->id_rumah ? DB::table('rumah')->where('id_rumah', $warga->id_rumah)->first() : null;
+                $kepala = $warga->id_kk && (
+                    $warga->is_kepala_keluarga
+                    || DB::table('keluarga')->where('id_kk', $warga->id_kk)->where('id_kepala_keluarga', $id)->exists()
+                );
+
+                LogAktivitas::catat('meninggal', LogAktivitas::potret($id), null,
+                    'Tanggal meninggal: ' . $request->tanggal_meninggal . ($request->keterangan ? '. Keterangan: ' . $request->keterangan : ''));
+
+                DB::table('warga_meninggal')->insert([
+                    'id_warga_lama'       => $warga->id_warga,
+                    'nik'                 => $warga->nik,
+                    'nama_lengkap'        => $warga->nama_lengkap,
+                    'tanggal_lahir'       => $warga->tanggal_lahir,
+                    'jenis_kelamin'       => $warga->jenis_kelamin,
+                    'nomor_kk'            => $warga->nomor_kk,
+                    'was_kepala_keluarga' => $kepala ? 1 : 0,
+                    'alamat_lengkap'      => $warga->alamat_lengkap,
+                    'id_provinsi'         => $rumah->id_provinsi ?? $warga->id_provinsi,
+                    'id_kabupaten'        => $rumah->id_kabupaten ?? $warga->id_kabupaten,
+                    'id_kecamatan'        => $rumah->id_kecamatan ?? $warga->id_kecamatan,
+                    'id_desa'             => $rumah->id_desa ?? $warga->id_desa,
+                    'id_rw'               => $rumah->id_rw ?? null,
+                    'id_rt'               => $rumah->id_rt ?? null,
+                    'tanggal_meninggal'   => $request->tanggal_meninggal,
+                    'keterangan'          => $request->keterangan,
+                    'dicatat_oleh'        => session('admin')['username'] ?? null,
+                    'data_warga'          => json_encode($warga),
+                    'created_at'          => now(),
+                ]);
+
+                if ($kepala) {
+                    DB::table('keluarga')->where('id_kk', $warga->id_kk)->where('id_kepala_keluarga', $id)
+                        ->update(['id_kepala_keluarga' => null, 'updated_at' => now()]);
+                }
+                DB::table('pengajuan_update')->where('id_warga', $id)->delete();
+                DB::table('warga')->where('id_warga', $id)->delete();
+
+                $kkAda = $warga->id_kk && DB::table('keluarga')->where('id_kk', $warga->id_kk)->exists();
+                DataYatim::bersihkan($warga->id_kk, $warga->id_rumah);
+                $kkMasihAda = $kkAda && DB::table('keluarga')->where('id_kk', $warga->id_kk)->exists();
+
+                return ['nama' => $warga->nama_lengkap, 'kepala' => $kepala && $kkMasihAda, 'kk_habis' => $kkAda && !$kkMasihAda];
+            });
+
+            $pesan = "{$hasil['nama']} dicatat meninggal dunia dan dikeluarkan dari Kartu Keluarga. Datanya disimpan di arsip warga meninggal.";
+            if ($hasil['kepala']) {
+                $pesan .= ' Beliau adalah kepala keluarga: tunjuk kepala keluarga baru lewat Edit Data salah satu anggota KK (centang "Kepala Keluarga").';
+            }
+            if ($hasil['kk_habis']) {
+                $pesan .= ' Kartu Keluarga & data rumahnya ikut dihapus karena tidak ada anggota lain.';
+            }
+            return redirect()->back()->with('success', $pesan);
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', 'Gagal mencatat warga meninggal: ' . $e->getMessage());
         }
     }
 }

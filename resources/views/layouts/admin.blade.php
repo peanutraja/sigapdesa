@@ -173,6 +173,12 @@
                     <i class="fas fa-users-cog w-4 text-center text-cyan-400"></i> <span>Kelola Akun</span>
                 </a>
                 @endif
+
+                @if(in_array($userRole, ['gmls', 'admin']))
+                <a href="{{ route('admin.log.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all {{ request()->routeIs('admin.log.*') ? 'bg-rose-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-800' }}">
+                    <i class="fas fa-history w-4 text-center text-violet-400"></i> <span>Log Aktivitas</span>
+                </a>
+                @endif
             </nav>
 
             <div class="p-3 border-t border-slate-800 bg-slate-950/60">
@@ -223,6 +229,7 @@
     };
 </script>
 <script src="{{ asset('js/sigap-inarisk.js') }}"></script>
+<script src="{{ asset('js/sigap-peta.js') }}"></script>
 @stack('scripts')
 </body>
 </html>

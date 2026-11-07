@@ -178,6 +178,8 @@
             <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-4"><div class="flex items-center justify-between border-b border-slate-100 pb-3"><h3 class="text-sm font-black text-slate-900 uppercase tracking-wide">Perbandingan Gender Penduduk RT</h3></div><div class="relative h-56 w-full flex items-center justify-center"><canvas id="chartGenderRT"></canvas></div></div>
             <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-4"><div class="flex items-center justify-between border-b border-slate-100 pb-3"><h3 class="text-sm font-black text-slate-900 uppercase tracking-wide">Indikator Kerentanan Bencana RT</h3></div><div class="relative h-56 w-full flex items-center justify-center"><canvas id="chartRentanRT"></canvas></div></div>
         </div>
+
+        @include('partials.zona_rawan')
     </div>
 
     <!-- TAB 2 -->

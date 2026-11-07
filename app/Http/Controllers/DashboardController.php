@@ -360,47 +360,39 @@ class DashboardController extends Controller
 
             $total_warga = (clone $qWargaRT)->count();
 
-            $tetap_count = (clone $qWargaRT)->where(function($q) {
-                $q->whereNull('w.status_domisili')->orWhere('w.status_domisili', 'LIKE', '%Tetap%');
-            })->count();
+            // Pilihan status domisili di form: Menetap, Kerja di Luar, Pendatang, Tinggal Sementara.
+            // Penduduk tidak tetap = Pendatang & Tinggal Sementara; selain itu (termasuk kosong) = penduduk tetap.
+            // Pola lama (…Sementara, Tidak Tetap, Tidak Tinggal) tetap dikenali untuk data lama.
+            $sqlSementara = "(w.status_domisili IN ('Pendatang', 'Tinggal Sementara') OR w.status_domisili LIKE '%Sementara%' OR w.status_domisili LIKE '%Tidak Tetap%')";
+            $sqlTetap     = "(w.status_domisili IS NULL OR NOT {$sqlSementara})";
+            $sqlLuarDesa  = "(w.status_domisili = 'Kerja di Luar' OR w.status_domisili LIKE '%Tidak Tinggal%')";
 
-            $sementara_count = (clone $qWargaRT)->where(function($q) {
-                $q->where('w.status_domisili', 'LIKE', '%Sementara%')
-                  ->orWhere('w.status_domisili', 'LIKE', '%Tidak Tetap%');
-            })->count();
+            $tetap_count = (clone $qWargaRT)->whereRaw($sqlTetap)->count();
 
-            $gender_tetap = (clone $qWargaRT)->where(function($q) {
-                $q->whereNull('w.status_domisili')->orWhere('w.status_domisili', 'LIKE', '%Tetap%');
-            })->select(
+            $sementara_count = (clone $qWargaRT)->whereRaw($sqlSementara)->count();
+
+            $gender_tetap = (clone $qWargaRT)->whereRaw($sqlTetap)->select(
                 DB::raw("SUM(CASE WHEN w.jenis_kelamin = 'L' THEN 1 ELSE 0 END) as laki"),
                 DB::raw("SUM(CASE WHEN w.jenis_kelamin = 'P' THEN 1 ELSE 0 END) as perempuan")
             )->first();
 
-            $gender_sementara = (clone $qWargaRT)->where(function($q) {
-                $q->where('w.status_domisili', 'LIKE', '%Sementara%')
-                  ->orWhere('w.status_domisili', 'LIKE', '%Tidak Tetap%');
-            })->select(
+            $gender_sementara = (clone $qWargaRT)->whereRaw($sqlSementara)->select(
                 DB::raw("SUM(CASE WHEN w.jenis_kelamin = 'L' THEN 1 ELSE 0 END) as laki"),
                 DB::raw("SUM(CASE WHEN w.jenis_kelamin = 'P' THEN 1 ELSE 0 END) as perempuan")
             )->first();
 
             $domisili = (clone $qWargaRT)->select(
-                DB::raw("SUM(CASE WHEN w.status_domisili LIKE '%Tinggal%' OR w.status_domisili IS NULL THEN 1 ELSE 0 END) as tinggal_di_desa"),
-                DB::raw("SUM(CASE WHEN w.status_domisili LIKE '%Tidak Tinggal%' THEN 1 ELSE 0 END) as tidak_tinggal_di_desa")
+                DB::raw("SUM(CASE WHEN {$sqlLuarDesa} THEN 0 ELSE 1 END) as tinggal_di_desa"),
+                DB::raw("SUM(CASE WHEN {$sqlLuarDesa} THEN 1 ELSE 0 END) as tidak_tinggal_di_desa")
             )->first();
 
-            $usia_tetap = (clone $qWargaRT)->where(function($q) {
-                $q->whereNull('w.status_domisili')->orWhere('w.status_domisili', 'LIKE', '%Tetap%');
-            })->select(
+            $usia_tetap = (clone $qWargaRT)->whereRaw($sqlTetap)->select(
                 DB::raw("SUM(CASE WHEN TIMESTAMPDIFF(YEAR, w.tanggal_lahir, CURDATE()) < 18 THEN 1 ELSE 0 END) as anak"),
                 DB::raw("SUM(CASE WHEN TIMESTAMPDIFF(YEAR, w.tanggal_lahir, CURDATE()) BETWEEN 18 AND 59 THEN 1 ELSE 0 END) as dewasa"),
                 DB::raw("SUM(CASE WHEN TIMESTAMPDIFF(YEAR, w.tanggal_lahir, CURDATE()) >= 60 THEN 1 ELSE 0 END) as lansia")
             )->first();
 
-            $usia_sementara = (clone $qWargaRT)->where(function($q) {
-                $q->where('w.status_domisili', 'LIKE', '%Sementara%')
-                  ->orWhere('w.status_domisili', 'LIKE', '%Tidak Tetap%');
-            })->select(
+            $usia_sementara = (clone $qWargaRT)->whereRaw($sqlSementara)->select(
                 DB::raw("SUM(CASE WHEN TIMESTAMPDIFF(YEAR, w.tanggal_lahir, CURDATE()) < 18 THEN 1 ELSE 0 END) as anak"),
                 DB::raw("SUM(CASE WHEN TIMESTAMPDIFF(YEAR, w.tanggal_lahir, CURDATE()) BETWEEN 18 AND 59 THEN 1 ELSE 0 END) as dewasa"),
                 DB::raw("SUM(CASE WHEN TIMESTAMPDIFF(YEAR, w.tanggal_lahir, CURDATE()) >= 60 THEN 1 ELSE 0 END) as lansia")

@@ -12,6 +12,7 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\PengunjungController;
 use App\Http\Controllers\PengunjungDashboardController;
 use App\Http\Controllers\InaRiskController;
+use App\Http\Controllers\LogAktivitasController;
 
 
 // Autentikasi Publik
@@ -32,6 +33,9 @@ Route::middleware(['cek.session:admin'])->group(function () {
     Route::post('/kelola-user', [AdminUserController::class, 'store'])->name('admin.user.store');
     Route::delete('/kelola-user/{id}', [AdminUserController::class, 'destroy'])->name('admin.user.destroy');
 
+    // Log aktivitas perubahan data warga (khusus GMLS, hanya baca)
+    Route::get('/log-aktivitas', [LogAktivitasController::class, 'index'])->name('admin.log.index');
+
     // Verifikasi Pengajuan Update Data Warga
     Route::get('/verifikasi-pengajuan', [WargaController::class, 'indexPengajuan'])->name('admin.pengajuan.index');
     Route::post('/verifikasi-pengajuan/{id}/setujui', [WargaController::class, 'setujuiPengajuan'])->name('admin.pengajuan.setujui');
@@ -50,6 +54,7 @@ Route::middleware(['cek.session:admin'])->group(function () {
     Route::get('/warga/{id}/edit', [WargaController::class, 'edit'])->name('warga.edit');
     Route::put('/warga/{id}', [WargaController::class, 'update'])->name('warga.update');
     Route::delete('/warga/{id}', [WargaController::class, 'destroy'])->name('warga.destroy');
+    Route::post('/warga/{id}/meninggal', [WargaController::class, 'meninggal'])->name('warga.meninggal');
 
     // Peta Spasial & Titik Evakuasi
     Route::get('/peta-sebaran', [EvakuasiController::class, 'index'])->name('peta.sebaran');
@@ -58,6 +63,8 @@ Route::middleware(['cek.session:admin'])->group(function () {
     // Layer bahaya InaRISK BNPB (tingkat bahaya di titik & zona otomatis rumah)
     Route::get('/inarisk/hazard-at', [InaRiskController::class, 'hazardAt'])->name('inarisk.hazardAt');
     Route::post('/inarisk/zona/{id}', [InaRiskController::class, 'analisisZona'])->name('inarisk.zona');
+    Route::post('/inarisk/bahaya/{id}', [InaRiskController::class, 'analisisBahaya'])->name('inarisk.bahaya');
+    Route::get('/zona-rawan/rekap', [InaRiskController::class, 'rekap'])->name('zonaRawan.rekap');
     Route::post('/simpan-evakuasi', [EvakuasiController::class, 'simpanEvakuasi'])->name('evakuasi.simpan');
 });
 

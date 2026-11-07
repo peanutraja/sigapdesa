@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Services\WilayahAkses;
 use App\Services\DataYatim;
+use App\Services\LogAktivitas;
 
 class PendudukController extends Controller
 {
@@ -106,6 +107,52 @@ class PendudukController extends Controller
         return DB::table($tabel)->where("nomor_{$tabel}", str_pad((string)(int) $nilai, 3, '0', STR_PAD_LEFT))->value("id_{$tabel}");
     }
 
+    /**
+     * Tanggal dari CSV → 'Y-m-d'. Kosong → '' ; tidak dikenali → null.
+     * Mendukung 1990-09-02 serta format Indonesia/Excel 02/09/1990, 2-9-1990, 02.09.1990 (selalu hari/bulan/tahun),
+     * dan nomor seri tanggal Excel (mis. 33118).
+     */
+    private function tanggalCsv($nilai): ?string
+    {
+        $nilai = trim((string) $nilai);
+        if ($nilai === '') {
+            return '';
+        }
+        if (preg_match('/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/', $nilai, $m)) {
+            [$y, $bln, $hr] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } elseif (preg_match('/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})$/', $nilai, $m)) {
+            [$hr, $bln, $y] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+            if ($y < 100) {
+                $y += ($y > (int) date('y') ? 1900 : 2000);
+            }
+        } elseif (ctype_digit($nilai) && (int) $nilai > 0 && (int) $nilai < 80000) {
+            return date('Y-m-d', strtotime('1899-12-30 +' . (int) $nilai . ' days'));
+        } else {
+            return null;
+        }
+        return checkdate($bln, $hr, $y) ? sprintf('%04d-%02d-%02d', $y, $bln, $hr) : null;
+    }
+
+    /** Nomor HP yang angka 0 depannya hilang karena dibuka di Excel (81234…) atau berawalan 62/+62 → 081234… */
+    private function teleponCsv($nilai): ?string
+    {
+        $nilai = preg_replace('/[\s\-().]/', '', (string) $nilai);
+        if ($nilai === '') {
+            return null;
+        }
+        if (preg_match('/^\+?62(8\d{7,12})$/', $nilai, $m) || preg_match('/^(8\d{7,12})$/', $nilai, $m)) {
+            return '0' . $m[1];
+        }
+        return $nilai;
+    }
+
+    /** Koordinat dari CSV; menerima koma desimal ala Excel Indonesia (-6,9082). */
+    private function koordinatCsv($nilai): ?float
+    {
+        $nilai = str_replace(',', '.', trim((string) $nilai));
+        return is_numeric($nilai) ? (float) $nilai : null;
+    }
+
     public function create()
     {
         $hak = $this->aksesInput();
@@ -194,6 +241,8 @@ class PendudukController extends Controller
 
         try {
             DB::transaction(function () use ($request, $rumahKk) {
+                $sebelum = LogAktivitas::potret(DB::table('warga')->where('nik', $request->nik)->value('id_warga'));
+
                 $id_kk = null;
                 $id_rumah = null;
                 $existingKk = null;
@@ -251,6 +300,7 @@ class PendudukController extends Controller
                         'zona_dianalisis_at' => null, // koordinat diperbarui → zona dianalisis ulang
                         'updated_at' => now(),
                     ]);
+                    DB::table('rumah_bahaya')->where('id_rumah', $id_rumah)->delete();
                 }
 
                 // KK lama yang belum tercatat rumahnya ditautkan ke rumah ini
@@ -351,6 +401,9 @@ class PendudukController extends Controller
                     // Satu KK hanya punya satu kepala keluarga
                     DB::table('warga')->where('id_kk', $id_kk)->where('id_warga', '!=', $id_warga)->update(['is_kepala_keluarga' => 0]);
                 }
+
+                LogAktivitas::catat($sebelum ? 'edit' : 'tambah', $sebelum, LogAktivitas::potret($id_warga),
+                    $sebelum ? 'Lewat form Input Data (NIK sudah terdaftar, data ditimpa).' : null);
             });
 
             return redirect()->route('penduduk.create')->with('success', 'Data penduduk berhasil disimpan!');
@@ -569,6 +622,8 @@ class PendudukController extends Controller
             $updatedCount = 0;
             $skippedCount = 0;
             $barisTidakValid = [];
+            $nikTidakValid = [];
+            $titikTidakValid = [];
             $baris = 1; // baris 1 = header
 
             DB::beginTransaction();
@@ -596,11 +651,14 @@ class PendudukController extends Controller
                 }
 
                 $tempat_lahir          = $getValue('TEMPAT_LAHIR');
-                $tanggal_lahir         = $getValue('TANGGAL_LAHIR');
+                $tanggal_lahir         = $this->tanggalCsv($getValue('TANGGAL_LAHIR'));
 
                 // Baris dengan NIK tidak 16 digit atau tanggal lahir tidak valid/di masa depan tidak disimpan
-                $tglLahirTs = $tanggal_lahir ? strtotime($tanggal_lahir) : false;
-                if (!preg_match('/^\d{16}$/', $nik) || ($tanggal_lahir && ($tglLahirTs === false || $tglLahirTs > time()))) {
+                if (!preg_match('/^\d{16}$/', $nik)) {
+                    $nikTidakValid[] = $baris;
+                    continue;
+                }
+                if ($tanggal_lahir === null || $tanggal_lahir > date('Y-m-d')) {
                     $barisTidakValid[] = $baris;
                     continue;
                 }
@@ -609,11 +667,12 @@ class PendudukController extends Controller
                 $agama                 = $getValue('AGAMA');
                 $status_perkawinan     = $getValue('STATUS_PERKAWINAN');
                 $pekerjaan             = $getValue('PEKERJAAN');
-                $nomor_telepon         = $getValue('NOMOR_TELEPON');
-                $jenis_penghasilan     = $getValue('JENIS_PENGHASILAN');
+                $nomor_telepon         = $this->teleponCsv($getValue('NOMOR_TELEPON'));
+                // Kolom ENUM: nilai kosong/tidak dikenal disimpan NULL agar tidak menggagalkan seluruh import
+                $jenis_penghasilan     = in_array($getValue('JENIS_PENGHASILAN'), ['Tetap', 'Tidak Tetap'], true) ? $getValue('JENIS_PENGHASILAN') : null;
                 $status_domisili       = $getValue('STATUS_DOMISILI') ?? 'Menetap';
                 $status_kehamilan      = (in_array($getValue('STATUS_KEHAMILAN'), ['1', 'YA', 'Hamil', '1.0'])) ? 1 : 0;
-                $perkiraan_lahir       = $getValue('PERKIRAAN_LAHIR');
+                $perkiraan_lahir       = $this->tanggalCsv($getValue('PERKIRAAN_LAHIR'));
                 $kategori_disabilitas  = $getValue('KATEGORI_DISABILITAS') ?: 'Tidak Ada';
                 $keterangan_disabilitas= $getValue('KETERANGAN_DISABILITAS');
                 $nomor_kk              = $getValue('NOMOR_KK');
@@ -634,19 +693,23 @@ class PendudukController extends Controller
                 $longitude = $getValue('LONGITUDE');
 
                 // Validasi & Auto-Correct Latitude/Longitude jika tertukar atau non-numerik
-                if (!is_numeric($latitude) || !is_numeric($longitude)) {
-                    $latNum = filter_var($latitude, FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
-                    $lngNum = filter_var($longitude, FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
-                    $latitude = is_numeric($latNum) ? $latNum : null;
-                    $longitude = is_numeric($lngNum) ? $lngNum : null;
-                }
+                $latitude  = $this->koordinatCsv($latitude);
+                $longitude = $this->koordinatCsv($longitude);
 
                 // Otomatis menukar jika Latitude & Longitude terbalik
-                if (is_numeric($latitude) && is_numeric($longitude)) {
+                if ($latitude !== null && $longitude !== null) {
                     if ($latitude > 50 && $longitude < 10) {
                         $temp = $latitude;
                         $latitude = $longitude;
                         $longitude = $temp;
+                    }
+                }
+
+                // Titik di luar jangkauan bumi (mis. koma desimal yang hilang) tidak disimpan, bukan disimpan salah
+                if ($latitude === null || $longitude === null || abs($latitude) > 90 || abs($longitude) > 180) {
+                    $latitude = $longitude = null;
+                    if ($getValue('LATITUDE') || $getValue('LONGITUDE')) {
+                        $titikTidakValid[] = $baris;
                     }
                 }
 
@@ -681,6 +744,8 @@ class PendudukController extends Controller
                         continue;
                     }
                 }
+
+                $sebelum = LogAktivitas::potret(DB::table('warga')->where('nik', $nik)->value('id_warga'));
 
                 // 1. Dapatkan / Buat Record Rumah
                 $id_rumah = null;
@@ -719,6 +784,9 @@ class PendudukController extends Controller
                         'longitude' => $longitude,
                         'updated_at' => now(),
                     ], $berubah ? ['zona_dianalisis_at' => null] : []));
+                    if ($berubah) {
+                        DB::table('rumah_bahaya')->where('id_rumah', $id_rumah)->delete();
+                    }
                 }
 
                 // 2. Dapatkan / Buat Record Keluarga (KK)
@@ -809,6 +877,9 @@ class PendudukController extends Controller
                     ]);
                     DB::table('warga')->where('id_kk', $id_kk)->where('id_warga', '!=', $id_warga)->update(['is_kepala_keluarga' => 0]);
                 }
+
+                LogAktivitas::catat($sebelum ? 'edit' : 'tambah', $sebelum, LogAktivitas::potret($id_warga),
+                    'Lewat Import CSV (' . $file->getClientOriginalName() . ', baris ke-' . $baris . ').');
             }
 
             DB::commit();
@@ -823,8 +894,14 @@ class PendudukController extends Controller
             if ($skippedCount > 0) {
                 $msg .= " {$skippedCount} baris dilewati karena NIK/KK-nya sudah terdaftar di wilayah RT lain.";
             }
+            if ($nikTidakValid) {
+                $msg .= " " . count($nikTidakValid) . " baris dilewati karena NIK tidak 16 digit — bila file dibuka di Excel, pastikan kolom NIK berformat Teks (baris ke-" . implode(', ', $nikTidakValid) . ").";
+            }
             if ($barisTidakValid) {
-                $msg .= " " . count($barisTidakValid) . " baris dilewati karena NIK tidak 16 digit atau tanggal lahir tidak valid/melebihi hari ini (baris ke-" . implode(', ', $barisTidakValid) . ").";
+                $msg .= " " . count($barisTidakValid) . " baris dilewati karena tanggal lahir tidak valid/melebihi hari ini; gunakan format 1990-09-02 atau 02/09/1990 (baris ke-" . implode(', ', $barisTidakValid) . ").";
+            }
+            if ($titikTidakValid) {
+                $msg .= " Titik koordinat di baris ke-" . implode(', ', $titikTidakValid) . " tidak valid sehingga tidak disimpan; tandai ulang lewat Edit Data.";
             }
 
             return redirect()->back()->with('success', $msg);

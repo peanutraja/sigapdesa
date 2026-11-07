@@ -154,6 +154,8 @@
             </div>
         </div>
 
+        @include('partials.zona_rawan')
+
         <!-- PETA SPASIAL (DI BAWAH CHART) -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">

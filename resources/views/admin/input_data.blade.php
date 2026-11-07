@@ -509,10 +509,8 @@ $(document).ready(function() {
     var map = L.map('map').setView([defaultLat, defaultLng], 12);
     window.petaInput = map;
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '© OpenStreetMap'
-    }).addTo(map);
+    // Pilihan Jalan / Satelit (satelit memudahkan menemukan atap rumah warga)
+    SigapPeta.pasangLayerDasar(map);
 
     var marker;
     map.on('click', function(e) {

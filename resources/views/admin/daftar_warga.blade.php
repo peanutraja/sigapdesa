@@ -68,6 +68,7 @@
 
     @if(session('success')) <div class="flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl text-xs font-semibold shadow-sm"><i class="fas fa-check-circle text-emerald-600 text-base"></i><span>{{ session('success') }}</span></div> @endif
     @if(session('error')) <div class="flex items-center gap-3 bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl text-xs font-semibold shadow-sm"><i class="fas fa-exclamation-triangle text-rose-600 text-base"></i><span>{{ session('error') }}</span></div> @endif
+    @if($errors->any()) <div class="flex items-center gap-3 bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl text-xs font-semibold shadow-sm"><i class="fas fa-exclamation-triangle text-rose-600 text-base"></i><span>{{ $errors->first() }}</span></div> @endif
 
     <!-- FILTER FORM (ACCORDION) -->
     <details id="filterForm" class="group rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden transition-all">
@@ -267,6 +268,15 @@
                 <div class="text-[11px] text-slate-500 pt-1 font-semibold" id="m_wilayah_lengkap">-</div>
             </div>
         </div>
+
+        @if($canManageData)
+            <div id="m_blok_meninggal" class="pt-3 border-t border-slate-100 hidden">
+                <button id="m_btn_meninggal" type="button" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 text-xs font-bold transition-all shadow-sm">
+                    <i class="fas fa-dove"></i> Tandai Meninggal Dunia
+                </button>
+                <p class="text-[10px] text-slate-400 text-center mt-1.5">Warga dikeluarkan dari Kartu Keluarga &amp; daftar penduduk. Datanya tetap disimpan di arsip.</p>
+            </div>
+        @endif
     </div>
 </div>
 
@@ -287,6 +297,32 @@
         </div>
     </div>
 </div>
+
+<!-- MODAL KONFIRMASI WARGA MENINGGAL -->
+<div id="meninggalModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="meninggalForm" method="POST" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl border border-slate-100">
+        @csrf
+        <div class="text-center space-y-2">
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center mx-auto text-xl"><i class="fas fa-dove"></i></div>
+            <h3 class="font-bold text-base text-slate-900">Tandai Meninggal Dunia</h3>
+            <p class="text-xs text-slate-500"><span id="meninggalNama" class="font-bold text-slate-800"></span> akan dikeluarkan dari Kartu Keluarga dan daftar penduduk. Datanya tetap disimpan di arsip warga meninggal.</p>
+        </div>
+        <label class="block space-y-1">
+            <span class="text-[11px] font-bold uppercase text-slate-600">Tanggal meninggal <span class="text-rose-600">*</span></span>
+            <input type="date" name="tanggal_meninggal" id="meninggalTanggal" required max="{{ date('Y-m-d') }}" value="{{ date('Y-m-d') }}"
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300">
+        </label>
+        <label class="block space-y-1">
+            <span class="text-[11px] font-bold uppercase text-slate-600">Keterangan <span class="font-normal normal-case text-slate-400">(tidak wajib)</span></span>
+            <input type="text" name="keterangan" maxlength="255" placeholder="Contoh: sakit, kecelakaan, bencana"
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300">
+        </label>
+        <div class="flex items-center gap-2 pt-1">
+            <button type="button" onclick="closeMeninggalModal()" class="w-1/2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 py-2.5 text-xs font-bold transition">Batal</button>
+            <button type="submit" class="w-1/2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white py-2.5 text-xs font-bold transition shadow">Ya, Catat</button>
+        </div>
+    </form>
+</div>
 @endif
 
 @endsection
@@ -298,9 +334,11 @@ let table, tablePendatang;
 const canManageData = {{ $canManageData ? 'true' : 'false' }};
 
 $(document).ready(function () {
+    // Tanpa halaman 1/2/…: semua data ditampilkan dan tabel di-scroll di dalam kotaknya sendiri
+    // (halaman tidak ikut memanjang), judul kolom tetap terlihat di atas.
     const dtConfig = {
-        scrollX: true, pageLength: 10,
-        language: { search: "", searchPlaceholder: "Cari NIK / Nama...", lengthMenu: "Tampilkan _MENU_ data", info: "Menampilkan _START_ - _END_ dari _TOTAL_ data", infoEmpty: "Tidak ada data", infoFiltered: "(disaring dari _MAX_ data)", paginate: { first: "Awal", last: "Akhir", next: "›", previous: "‹" } }
+        scrollX: true, scrollY: '65vh', scrollCollapse: true, paging: false,
+        language: { search: "", searchPlaceholder: "Cari NIK / Nama...", info: "Total _TOTAL_ data", infoEmpty: "Tidak ada data", infoFiltered: "(disaring dari _MAX_ data)", zeroRecords: "Data tidak ditemukan" }
     };
 
     table = $('#wargaTable').DataTable(dtConfig);
@@ -399,7 +437,12 @@ function openActionModal(row, tipe) {
         $('#m_gol_darah').text(row.golongan_darah || '-'); $('#m_agama').text(row.agama || '-');
         $('#m_status_perkawinan').text(row.status_perkawinan || '-'); $('#m_pekerjaan').text(row.pekerjaan || '-');
         $('#m_alamat').text(row.alamat_lengkap || '-');
-        if (canManageData) { $('#m_btn_edit').show().attr('href', "{{ url('/warga') }}/" + idWarga + "/edit"); $('#m_btn_delete').off('click').on('click', function() { closeActionModal(); confirmDeleteWarga("{{ url('/warga') }}/" + idWarga, row.nama_lengkap); }); }
+        if (canManageData) {
+            $('#m_btn_edit').show().attr('href', "{{ url('/warga') }}/" + idWarga + "/edit");
+            $('#m_btn_delete').off('click').on('click', function() { closeActionModal(); confirmDeleteWarga("{{ url('/warga') }}/" + idWarga, row.nama_lengkap); });
+            $('#m_blok_meninggal').removeClass('hidden');
+            $('#m_btn_meninggal').off('click').on('click', function() { closeActionModal(); openMeninggalModal(idWarga, row.nama_lengkap); });
+        }
     } else {
         $('#m_icon').removeClass('fa-user-check').addClass('fa-walking');
         $('#m_icon_bg').removeClass('bg-slate-900').addClass('bg-sky-600');
@@ -407,7 +450,7 @@ function openActionModal(row, tipe) {
         $('#m_asal_daerah').text(row.asal_daerah || '-'); $('#m_tujuan').text(row.tujuan_kunjungan || '-');
         $('#m_lama').text((row.lama_kunjungan || '0') + ' Hari'); $('#m_telp').text(row.nomor_telepon || '-');
         $('#m_alamat').text('Tinggal / Menetap sementara di wilayah RT ' + (row.nomor_rt || '-') + ' / RW ' + (row.nomor_rw || '-'));
-        if (canManageData) { $('#m_btn_edit').hide(); $('#m_btn_delete').off('click').on('click', function() { closeActionModal(); confirmDeleteWarga("{{ url('/pengunjung') }}/" + idWarga, row.nama_lengkap); }); }
+        if (canManageData) { $('#m_btn_edit').hide(); $('#m_blok_meninggal').addClass('hidden'); $('#m_btn_delete').off('click').on('click', function() { closeActionModal(); confirmDeleteWarga("{{ url('/pengunjung') }}/" + idWarga, row.nama_lengkap); }); }
     }
 
     $('#actionDetailModal').removeClass('hidden');
@@ -417,6 +460,13 @@ function closeActionModal() { $('#actionDetailModal').addClass('hidden'); }
 let targetDeleteUrl = '';
 function confirmDeleteWarga(url, nama) { if (!canManageData) return; targetDeleteUrl = url; $('#deleteTargetNama').text(nama); $('#deleteConfirmModal').removeClass('hidden'); }
 function closeDeleteModal() { $('#deleteConfirmModal').addClass('hidden'); }
+function openMeninggalModal(idWarga, nama) {
+    if (!canManageData) return;
+    $('#meninggalForm').attr('action', "{{ url('/warga') }}/" + idWarga + "/meninggal");
+    $('#meninggalNama').text(nama);
+    $('#meninggalModal').removeClass('hidden');
+}
+function closeMeninggalModal() { $('#meninggalModal').addClass('hidden'); }
 function submitDeleteWarga() { if (targetDeleteUrl && canManageData) { let form = $('#deleteWargaForm'); form.attr('action', targetDeleteUrl); form.submit(); } }
 </script>
 @endpush

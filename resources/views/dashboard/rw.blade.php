@@ -113,6 +113,8 @@
         </div>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-4"><div class="flex items-center justify-between border-b border-slate-100 pb-3"><h3 class="text-sm font-black text-slate-900 uppercase tracking-wide">Perbandingan Jumlah Warga Per Unit RT</h3></div><div class="relative h-64 w-full"><canvas id="chartRTLingkup"></canvas></div></div>
 
+        @include('partials.zona_rawan')
+
         <!-- PETA SPASIAL -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4 mt-6">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3"><h3 class="text-sm font-black text-slate-900 uppercase tracking-wide"><i class="fas fa-map-marked-alt text-brandRed mr-2"></i> Peta Spasial & Titik Rawan</h3></div>

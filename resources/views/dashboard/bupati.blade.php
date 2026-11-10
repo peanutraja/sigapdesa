@@ -38,7 +38,6 @@
     .marker-balita { background: #f43f5e !important; box-shadow: 0 0 10px rgba(244, 63, 94, 0.6); }
     .marker-ibu-hamil { background: #a855f7 !important; box-shadow: 0 0 10px rgba(168, 85, 247, 0.6); }
     .marker-disabilitas { background: #10b981 !important; box-shadow: 0 0 10px rgba(16, 185, 129, 0.6); }
-    .evac-marker { background: #111827; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 12px rgba(17, 24, 39, 0.8); display: flex; align-items: center; justify-content: center; color: white; font-size: 12px; }
 </style>
 @endpush
 
@@ -162,7 +161,6 @@
                             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chk-balita" checked onchange="applyFilters()" class="checkbox checkbox-xs checkbox-error"/><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Balita (&le;5 Thn)</span></label>
                             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chk-ibu_hamil" checked onchange="applyFilters()" class="checkbox checkbox-xs"/><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span> Ibu Hamil</span></label>
                             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chk-disabilitas" checked onchange="applyFilters()" class="checkbox checkbox-xs checkbox-success"/><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Disabilitas</span></label>
-                            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chk-evakuasi" checked onchange="applyFilters()" class="checkbox checkbox-xs"/><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gray-900"></span> Titik Evakuasi</span></label>
                         </div>
                     </div>
                     <div class="border-t pt-2"><span class="font-extrabold text-gray-500 uppercase text-[10px]">Filter Berdasarkan RW:</span><div class="flex flex-wrap gap-1 mt-1" id="rw-filter-container"></div></div>
@@ -235,7 +233,7 @@
 @push('scripts')
 <script>
     let rawRumahData = [];
-    let map, markerCluster, evacLayerGroup, zonaCircleGroup;
+    let map, markerCluster, zonaCircleGroup;
     let activeTile = 'street';
     let markersList = [];
     let selectedRw = 'Semua';
@@ -249,7 +247,7 @@
     document.addEventListener("DOMContentLoaded", function() {
         const holder = document.getElementById('bupatiChartData');
         if (holder) { try { rawRumahData = JSON.parse(holder.getAttribute('data-rumah') || '[]'); } catch(e) { rawRumahData = []; } }
-        initMap(); initRwFilters(); renderMapMarkers(); initSearch(); loadEvacuationPoints(); initChartJS();
+        initMap(); initRwFilters(); renderMapMarkers(); initSearch(); initChartJS();
     });
 
     function initMap() {
@@ -258,7 +256,7 @@
             defaultCenter = [rawRumahData[0].lat, rawRumahData[0].lng];
         }
         map = L.map('map', { zoomControl: true, layers: [tileLayers.street] }).setView(defaultCenter, 12);
-        evacLayerGroup = L.layerGroup().addTo(map); zonaCircleGroup = L.layerGroup().addTo(map); SigapInaRisk.attach(map, { panel: '#filter-panel', rumah: rawRumahData, onZonaUpdated: () => renderMapMarkers() });
+        zonaCircleGroup = L.layerGroup().addTo(map); SigapInaRisk.attach(map, { panel: '#filter-panel', rumah: rawRumahData, onZonaUpdated: () => renderMapMarkers() });
         // Timeout agar map ter-render utuh saat tab baru dimuat
         setTimeout(() => { map.invalidateSize(); }, 500); 
     }
@@ -335,7 +333,7 @@
         map.addLayer(markerCluster);
         $('#stat-total-warga').text(statTotalWarga); $('#stat-lansia').text(statLansia); $('#stat-balita').text(statBalita); $('#stat-ibu_hamil').text(statIbuHamil); $('#stat-disabilitas').text(statDisabilitas);
     }
-    function applyFilters() { renderMapMarkers(); loadEvacuationPoints(); }
+    function applyFilters() { renderMapMarkers(); }
     function initRwFilters() {
         const uniqueRw = ['Semua']; rawRumahData.forEach(r => { const rw = r.rw || r.nomor_rw; if (rw && !uniqueRw.includes(rw)) uniqueRw.push(rw); }); uniqueRw.sort((a, b) => a === 'Semua' ? -1 : b === 'Semua' ? 1 : String(a).localeCompare(String(b), undefined, { numeric: true }));
         let html = ''; uniqueRw.forEach(rw => { const isSel = (rw === selectedRw) ? 'bg-brandRed text-white' : 'bg-gray-100 text-brandDark'; html += `<span class="badge ${isSel} text-[10px] font-bold cursor-pointer hover:bg-brandRed hover:text-white" onclick="selectRwFilter('${rw}')">${rw}</span>`; });
@@ -379,12 +377,6 @@
     }
     function clearSearch() { $('#search-input').val(''); $('#search-clear').addClass('hidden'); $('#search-results').addClass('hidden'); }
     function flyToRumah(id) { const item = markersList.find(m => m.data.id == id); if (item) { let lat = parseFloat(item.data.lat || item.data.latitude), lng = parseFloat(item.data.lng || item.data.longitude); map.setView([lat, lng], 18); item.marker.openPopup(); $('#search-results').addClass('hidden'); } }
-    function loadEvacuationPoints() {
-        evacLayerGroup.clearLayers(); if (!$('#chk-evakuasi').is(':checked')) return;
-        $.get("{{ route('evakuasi.get') }}", function(res) {
-            if (res.success && res.data) { res.data.forEach(ev => { L.marker([ev.lat, ev.lng], { icon: L.divIcon({ className: 'evac-marker', html: '<i class="fas fa-shield-alt text-white"></i>', iconSize: [30, 30] }) }).bindPopup(`<div class="text-slate-900"><b>${ev.nama}</b><br>Kapasitas: ${ev.kapasitas} Orang<br>${ev.keterangan || ''}</div>`).addTo(evacLayerGroup); }); }
-        });
-    }
     function initChartJS() {
         const holder = document.getElementById('bupatiChartData'); if (!holder) return;
         let rekapData = []; try { rekapData = JSON.parse(holder.getAttribute('data-rekap') || '[]'); } catch(e) {}

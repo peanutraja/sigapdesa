@@ -26,7 +26,7 @@
             </div>
             <div>
                 <h3 class="font-extrabold text-sm text-white group-hover:text-amber-300 transition-colors">Buka Peta Sebaran Evakuasi Global</h3>
-                <p class="text-[11px] text-slate-400 font-medium">Akses penuh pantauan titik koordinat rumah & evakuasi seluruh wilayah.</p>
+                <p class="text-[11px] text-slate-400 font-medium">Akses penuh pantauan titik rumah, kelompok rentan & zona bahaya seluruh wilayah.</p>
             </div>
         </div>
         <i class="fas fa-arrow-right text-slate-500 group-hover:text-white group-hover:translate-x-1 transition-all"></i>

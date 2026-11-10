@@ -145,17 +145,6 @@
     .marker-ibu-hamil { background: #a855f7 !important; box-shadow: 0 0 10px rgba(168, 85, 247, 0.6); }
     .marker-disabilitas { background: #10b981 !important; box-shadow: 0 0 10px rgba(16, 185, 129, 0.6); }
 
-    .evac-marker {
-        background: #111827;
-        border: 2px solid #fff;
-        border-radius: 50%;
-        box-shadow: 0 0 12px rgba(17, 24, 39, 0.8);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        font-size: 12px;
-    }
 </style>
 @endpush
 
@@ -170,7 +159,7 @@
                 <span class="text-xs text-gray-500 font-medium">Sistem Geografis Bencana & Kependudukan</span>
             </div>
             <h1 class="text-xl sm:text-2xl font-black text-brandDark tracking-tight uppercase">Peta Sebaran Evakuasi Wilayah</h1>
-            <p class="text-xs text-gray-500">Visualisasi geografis sebaran penduduk, kelompok rentan, zona bencana, dan titik evakuasi.</p>
+            <p class="text-xs text-gray-500">Visualisasi geografis sebaran penduduk, kelompok rentan, dan zona bencana.</p>
         </div>
     </div>
 
@@ -239,10 +228,6 @@
                         <input type="checkbox" id="chk-disabilitas" checked onchange="applyFilters()" class="checkbox checkbox-xs checkbox-success"/>
                         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Disabilitas</span>
                     </label>
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" id="chk-evakuasi" checked onchange="applyFilters()" class="checkbox checkbox-xs"/>
-                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gray-900"></span> Titik Evakuasi</span>
-                    </label>
                 </div>
             </div>
 
@@ -310,7 +295,7 @@
 <script>
     const rawRumahData = @json($rumahData ?? []);
     
-    let map, markerCluster, evacLayerGroup, zonaCircleGroup;
+    let map, markerCluster, zonaCircleGroup;
     let activeTile = 'street';
     let markersList = [];
     let selectedRw = 'Semua';
@@ -326,7 +311,6 @@
         initRwFilters();
         renderMapMarkers();
         initSearch();
-        loadEvacuationPoints();
     });
 
     function initMap() {
@@ -342,7 +326,6 @@
             layers: [tileLayers.street]
         }).setView(defaultCenter, 14);
 
-        evacLayerGroup = L.layerGroup().addTo(map);
         zonaCircleGroup = L.layerGroup().addTo(map); SigapInaRisk.attach(map, { panel: '#filter-panel', rumah: rawRumahData, onZonaUpdated: () => renderMapMarkers() });
     }
 
@@ -505,7 +488,6 @@
 
     function applyFilters() {
         renderMapMarkers();
-        loadEvacuationPoints();
     }
 
     function initRwFilters() {
@@ -631,24 +613,5 @@
         }
     }
 
-    function loadEvacuationPoints() {
-        evacLayerGroup.clearLayers();
-        if (!$('#chk-evakuasi').is(':checked')) return;
-        
-        $.get("{{ route('evakuasi.get') }}", function(res) {
-            if (res.success && res.data) {
-                res.data.forEach(ev => {
-                    const evacIcon = L.divIcon({
-                        className: 'evac-marker',
-                        html: '<i class="fas fa-shield-alt text-white"></i>',
-                        iconSize: [30, 30]
-                    });
-                    L.marker([ev.lat, ev.lng], { icon: evacIcon })
-                     .bindPopup(`<b>${ev.nama}</b><br>Kapasitas: ${ev.kapasitas} Orang<br>${ev.keterangan || ''}`)
-                     .addTo(evacLayerGroup);
-                });
-            }
-        });
-    }
 </script>
 @endpush

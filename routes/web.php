@@ -56,16 +56,14 @@ Route::middleware(['cek.session:admin'])->group(function () {
     Route::delete('/warga/{id}', [WargaController::class, 'destroy'])->name('warga.destroy');
     Route::post('/warga/{id}/meninggal', [WargaController::class, 'meninggal'])->name('warga.meninggal');
 
-    // Peta Spasial & Titik Evakuasi
+    // Peta sebaran rumah warga (menu Peta Evakuasi)
     Route::get('/peta-sebaran', [EvakuasiController::class, 'index'])->name('peta.sebaran');
-    Route::get('/get-evakuasi', [EvakuasiController::class, 'getEvakuasi'])->name('evakuasi.get');
 
     // Layer bahaya InaRISK BNPB (tingkat bahaya di titik & zona otomatis rumah)
     Route::get('/inarisk/hazard-at', [InaRiskController::class, 'hazardAt'])->name('inarisk.hazardAt');
     Route::post('/inarisk/zona/{id}', [InaRiskController::class, 'analisisZona'])->name('inarisk.zona');
     Route::post('/inarisk/bahaya/{id}', [InaRiskController::class, 'analisisBahaya'])->name('inarisk.bahaya');
     Route::get('/zona-rawan/rekap', [InaRiskController::class, 'rekap'])->name('zonaRawan.rekap');
-    Route::post('/simpan-evakuasi', [EvakuasiController::class, 'simpanEvakuasi'])->name('evakuasi.simpan');
 });
 
 

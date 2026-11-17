@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Peta Sebaran Evakuasi - SIGAPDESA')
+@section('title', 'Peta Sebaran Penduduk - SIGAPDESA')
 
 @push('styles')
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
@@ -158,7 +158,7 @@
                 <span class="badge bg-brandRed text-black font-bold text-xs uppercase px-3 py-1">Peta Spasial GIS</span>
                 <span class="text-xs text-gray-500 font-medium">Sistem Geografis Bencana & Kependudukan</span>
             </div>
-            <h1 class="text-xl sm:text-2xl font-black text-brandDark tracking-tight uppercase">Peta Sebaran Evakuasi Wilayah</h1>
+            <h1 class="text-xl sm:text-2xl font-black text-brandDark tracking-tight uppercase">Peta Sebaran Penduduk</h1>
             <p class="text-xs text-gray-500">Visualisasi geografis sebaran penduduk, kelompok rentan, dan zona bencana.</p>
         </div>
     </div>

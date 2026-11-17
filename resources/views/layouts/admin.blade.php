@@ -164,7 +164,7 @@
                 </a>
                 @endif
                 <a href="{{ route('peta.sebaran') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all {{ request()->routeIs('peta.sebaran') ? 'bg-rose-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-800' }}">
-                    <i class="fas fa-map-marked-alt w-4 text-center text-amber-400"></i> <span>Peta Evakuasi</span>
+                    <i class="fas fa-map-marked-alt w-4 text-center text-amber-400"></i> <span>Peta Sebaran Penduduk</span>
                 </a>
 
                 @if($canManageUsers)

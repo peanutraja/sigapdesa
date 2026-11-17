@@ -25,7 +25,7 @@
                 <i class="fas fa-map-marked-alt text-lg"></i>
             </div>
             <div>
-                <h3 class="font-extrabold text-sm text-white group-hover:text-amber-300 transition-colors">Buka Peta Sebaran Evakuasi Global</h3>
+                <h3 class="font-extrabold text-sm text-white group-hover:text-amber-300 transition-colors">Buka Peta Sebaran Penduduk</h3>
                 <p class="text-[11px] text-slate-400 font-medium">Akses penuh pantauan titik rumah, kelompok rentan & zona bahaya seluruh wilayah.</p>
             </div>
         </div>

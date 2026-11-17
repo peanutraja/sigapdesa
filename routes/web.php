@@ -5,7 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\WargaController;
 use App\Http\Controllers\PendudukController;
-use App\Http\Controllers\EvakuasiController;
+use App\Http\Controllers\PetaSebaranController;
 use App\Http\Controllers\WargaDashboardController;
 use App\Http\Controllers\WilayahController;
 use App\Http\Controllers\AdminUserController;
@@ -56,8 +56,8 @@ Route::middleware(['cek.session:admin'])->group(function () {
     Route::delete('/warga/{id}', [WargaController::class, 'destroy'])->name('warga.destroy');
     Route::post('/warga/{id}/meninggal', [WargaController::class, 'meninggal'])->name('warga.meninggal');
 
-    // Peta sebaran rumah warga (menu Peta Evakuasi)
-    Route::get('/peta-sebaran', [EvakuasiController::class, 'index'])->name('peta.sebaran');
+    // Peta sebaran rumah penduduk (menu Peta Sebaran Penduduk)
+    Route::get('/peta-sebaran', [PetaSebaranController::class, 'index'])->name('peta.sebaran');
 
     // Layer bahaya InaRISK BNPB (tingkat bahaya di titik & zona otomatis rumah)
     Route::get('/inarisk/hazard-at', [InaRiskController::class, 'hazardAt'])->name('inarisk.hazardAt');

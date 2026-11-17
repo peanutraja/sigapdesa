@@ -48,7 +48,7 @@
                 <span class="px-3.5 py-1 rounded-full bg-white/10 text-white text-[11px] font-bold backdrop-blur-md border border-white/10">DESA {{ strtoupper($infoWilayah->nama_desa ?? 'SITUREGEN') }}</span>
             </div>
             <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white uppercase">SISTEM INFORMASI GEOGRAFIS & DEMOGRAFI DESA</h1>
-            <p class="text-xs sm:text-sm text-indigo-100 max-w-2xl font-medium leading-relaxed">Pusat kendali data kependudukan, kelompok rentan, dan mitigasi evakuasi bencana Desa {{ $infoWilayah->nama_desa ?? 'Situregen' }}.</p>
+            <p class="text-xs sm:text-sm text-indigo-100 max-w-2xl font-medium leading-relaxed">Pusat kendali data kependudukan, kelompok rentan, dan mitigasi bencana Desa {{ $infoWilayah->nama_desa ?? 'Situregen' }}.</p>
         </div>
         <i class="fas fa-landmark-flag text-white/5 text-8xl sm:text-9xl absolute -right-4 -bottom-6 pointer-events-none"></i>
     </div>

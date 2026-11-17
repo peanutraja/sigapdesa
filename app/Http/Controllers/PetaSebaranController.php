@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\PetaRumahService;
 use App\Services\WilayahAkses;
 
-class EvakuasiController extends Controller
+class PetaSebaranController extends Controller
 {
     public function index()
     {

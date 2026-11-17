@@ -93,7 +93,7 @@
             <i class="fas fa-table"></i> Tabel Rekap per {{ $labelWilayah }}
         </button>
         <a href="{{ route('peta.sebaran') }}" class="px-4 py-2.5 rounded-2xl text-xs font-bold bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 transition-all flex items-center gap-2 shrink-0 ml-auto">
-            <i class="fas fa-map-marked-alt text-amber-500"></i> Peta Evakuasi
+            <i class="fas fa-map-marked-alt text-amber-500"></i> Peta Sebaran Penduduk
         </a>
         <a href="{{ route('warga.index') }}" class="px-4 py-2.5 rounded-2xl text-xs font-bold bg-slate-900 hover:bg-black text-white transition-all flex items-center gap-2 shrink-0">
             <i class="fas fa-address-book text-rose-400"></i> Daftar Penduduk Indonesia

@@ -22,6 +22,9 @@
     .dataTables_scrollBody::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
     tr.warga-row, tr.pendatang-row { cursor: pointer; user-select: none; }
     tr.warga-row:hover, tr.pendatang-row:hover { background-color: #f1f5f9 !important; }
+    tr.terpilih, tr.terpilih:hover { background-color: #fff1f2 !important; }
+    td.sel-cell, th.sel-cell { cursor: default; }
+    .cek-baris, .cek-semua { width: 16px; height: 16px; accent-color: #be123c; cursor: pointer; }
 </style>
 @endpush
 
@@ -104,13 +107,28 @@
 
     <!-- SISTEM TAB ALPINE.JS -->
     <div class="flex items-center gap-2 overflow-x-auto pb-1">
-        <button type="button" @click="activeTab = 'warga'; setTimeout(() => table.columns.adjust(), 150);" :class="activeTab === 'warga' ? 'bg-brandRed text-black shadow-md font-extrabold' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 font-bold'" class="px-5 py-2.5 rounded-2xl text-xs transition-all flex items-center gap-2 shrink-0">
+        <button type="button" @click="activeTab = 'warga'; tabAktif = 'warga'; batalPilih(); setTimeout(() => table.columns.adjust(), 150);" :class="activeTab === 'warga' ? 'bg-brandRed text-black shadow-md font-extrabold' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 font-bold'" class="px-5 py-2.5 rounded-2xl text-xs transition-all flex items-center gap-2 shrink-0">
             <i class="fas fa-home"></i> Warga Tetap
         </button>
-        <button type="button" @click="activeTab = 'pendatang'; setTimeout(() => tablePendatang.columns.adjust(), 150);" :class="activeTab === 'pendatang' ? 'bg-sky-600 text-black shadow-md font-extrabold' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 font-bold'" class="px-5 py-2.5 rounded-2xl text-xs transition-all flex items-center gap-2 shrink-0">
+        <button type="button" @click="activeTab = 'pendatang'; tabAktif = 'pendatang'; batalPilih(); setTimeout(() => tablePendatang.columns.adjust(), 150);" :class="activeTab === 'pendatang' ? 'bg-sky-600 text-black shadow-md font-extrabold' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 font-bold'" class="px-5 py-2.5 rounded-2xl text-xs transition-all flex items-center gap-2 shrink-0">
             <i class="fas fa-walking"></i> Pendatang / Tamu
         </button>
     </div>
+
+    @if($canManageData)
+    <!-- BAR HAPUS MASSAL: muncul bila ada baris yang dicentang -->
+    <div id="barMassal" class="hidden sticky top-2 z-30 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 shadow-md flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-bold text-rose-800"><i class="fas fa-check-square mr-1"></i> <span id="jumlahTerpilih">0</span> data <span id="labelTerpilih">warga</span> dipilih</span>
+        <div class="flex items-center gap-2">
+            <button type="button" onclick="batalPilih()" class="rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 px-3 py-2 font-bold transition">Batal</button>
+            <button type="button" onclick="confirmDeleteMassal()" class="rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 font-bold shadow-sm transition"><i class="fas fa-trash-alt mr-1"></i> Hapus Terpilih</button>
+        </div>
+    </div>
+    <form id="hapusMassalForm" method="POST" class="hidden">
+        @csrf
+        <input type="hidden" name="ids" id="hapusMassalIds">
+    </form>
+    @endif
 
     <div class="rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-5 shadow-sm overflow-hidden">
         <!-- TAB 1: WARGA TETAP -->
@@ -118,6 +136,7 @@
             <table class="w-full text-left text-xs divide-y divide-slate-200" id="wargaTable" style="width:100%">
                 <thead>
                     <tr class="bg-slate-900 text-white font-bold uppercase tracking-wider text-[11px]">
+                        @if($canManageData)<th class="sel-cell px-3 py-3.5 text-center w-8"><input type="checkbox" class="cek-semua" data-tabel="warga" title="Pilih semua (yang tampil)"></th>@endif
                         <th class="px-3 py-3.5 text-center">#</th><th class="px-3 py-3.5">NIK</th><th class="px-3 py-3.5">Nama Lengkap</th>
                         <th class="px-3 py-3.5">Tempat / Umur</th><th class="px-3 py-3.5 text-center">JK</th><th class="px-3 py-3.5">Alamat Lengkap</th>
                         <th class="px-3 py-3.5 text-center">RT</th><th class="px-3 py-3.5 text-center">RW</th><th class="px-3 py-3.5">Desa</th>
@@ -129,6 +148,7 @@
                 <tbody class="divide-y divide-slate-100 bg-white text-slate-700">
                     @foreach($warga as $index =>$row)
                     <tr class="warga-row transition-colors" data-warga='@json($row)'>
+                        @if($canManageData)<td class="sel-cell px-3 py-3 text-center"><input type="checkbox" class="cek-baris" value="{{ $row->id_warga }}"></td>@endif
                         <td class="px-3 py-3 text-center font-bold text-slate-400">{{ $index + 1 }}</td>
                         <td class="px-3 py-3 font-mono font-semibold text-slate-900 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px]">{{ $row->nik }}</span></td>
                         <td class="px-3 py-3 font-bold text-slate-900 whitespace-nowrap">{{ $row->nama_lengkap }}</td>
@@ -153,6 +173,7 @@
             <table class="w-full text-left text-xs divide-y divide-slate-200" id="pendatangTable" style="width:100%">
                 <thead>
                     <tr class="bg-sky-900 text-white font-bold uppercase tracking-wider text-[11px]">
+                        @if($canManageData)<th class="sel-cell px-3 py-3.5 text-center w-8"><input type="checkbox" class="cek-semua" data-tabel="pendatang" title="Pilih semua (yang tampil)"></th>@endif
                         <th class="px-3 py-3.5 text-center">#</th><th class="px-3 py-3.5">NIK</th><th class="px-3 py-3.5">Nama Lengkap</th>
                         <th class="px-3 py-3.5">Asal Daerah</th><th class="px-3 py-3.5">Tujuan & Lama</th><th class="px-3 py-3.5">No. Telp</th>
                         <th class="px-3 py-3.5 text-center">RT (Tinggal)</th><th class="px-3 py-3.5 text-center">RW (Tinggal)</th><th class="px-3 py-3.5">Desa</th>
@@ -163,6 +184,7 @@
                 <tbody class="divide-y divide-slate-100 bg-white text-slate-700">
                     @foreach($pendatang as $index =>$p)
                     <tr class="pendatang-row transition-colors" data-pendatang='@json($p)'>
+                        @if($canManageData)<td class="sel-cell px-3 py-3 text-center"><input type="checkbox" class="cek-baris" value="{{ $p->id_pengunjung }}"></td>@endif
                         <td class="px-3 py-3 text-center font-bold text-slate-400">{{ $index + 1 }}</td>
                         <td class="px-3 py-3 font-mono font-semibold text-slate-900 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px]">{{ $p->nik }}</span></td>
                         <td class="px-3 py-3 font-bold text-slate-900 whitespace-nowrap">{{ $p->nama_lengkap }}</td>
@@ -331,20 +353,50 @@
 <script src="https://cdn.datatables.net/1.13.5/js/jquery.dataTables.min.js"></script>
 <script>
 let table, tablePendatang;
+let tabAktif = 'warga';
 const canManageData = {{ $canManageData ? 'true' : 'false' }};
+// Kolom checkbox (khusus pengelola data) menggeser indeks kolom lain sebanyak 1
+const OFS = canManageData ? 1 : 0;
 
 $(document).ready(function () {
     // Tanpa halaman 1/2/…: semua data ditampilkan dan tabel di-scroll di dalam kotaknya sendiri
     // (halaman tidak ikut memanjang), judul kolom tetap terlihat di atas.
     const dtConfig = {
         scrollX: true, scrollY: '65vh', scrollCollapse: true, paging: false,
-        language: { search: "", searchPlaceholder: "Cari NIK / Nama...", info: "Total _TOTAL_ data", infoEmpty: "Tidak ada data", infoFiltered: "(disaring dari _MAX_ data)", zeroRecords: "Data tidak ditemukan" }
+        language: { search: "", searchPlaceholder: "Cari NIK / Nama...", info: "Total _TOTAL_ data", infoEmpty: "Tidak ada data", infoFiltered: "(disaring dari _MAX_ data)", zeroRecords: "Data tidak ditemukan" },
+        order: [[OFS, 'asc']],
+        columnDefs: canManageData ? [{ targets: 0, orderable: false, searchable: false }] : []
     };
 
     table = $('#wargaTable').DataTable(dtConfig);
     tablePendatang = $('#pendatangTable').DataTable(dtConfig);
 
+    // ===== CHECKBOX HAPUS MASSAL =====
+    // Kolom checkbox: klik di sel ini hanya mencentang, tidak membuka detail (lihat cekSel di handler baris)
+    $(document).on('click', 'td.sel-cell', function (e) {
+        if (!$(e.target).is('input')) { const c = $(this).find('input'); c.prop('checked', !c.prop('checked')).trigger('change'); }
+    });
+    $(document).on('change', 'input.cek-baris', function () {
+        $(this).closest('tr').toggleClass('terpilih', this.checked);
+        perbaruiBarMassal();
+    });
+    // "Pilih semua" = semua baris yang lolos pencarian/filter saat ini
+    $(document).on('change', 'input.cek-semua', function () {
+        const dt = $(this).data('tabel') === 'pendatang' ? tablePendatang : table;
+        $(dt.rows({ search: 'applied' }).nodes()).toggleClass('terpilih', this.checked).find('input.cek-baris').prop('checked', this.checked);
+        perbaruiBarMassal();
+    });
+    // Pencarian/filter berubah: kosongkan pilihan agar baris yang tidak terlihat tidak ikut terhapus
+    let kunciCari = '';
+    $('#wargaTable, #pendatangTable').on('search.dt', function () {
+        const k = [table, tablePendatang].map(dt => dt ? dt.search() + '|' + dt.columns().search().join('|') : '').join('#');
+        if (k !== kunciCari) { kunciCari = k; setTimeout(batalPilih, 0); }
+    });
+
+    const cekSel = e => $(e.target).closest('.sel-cell').length > 0;
+
     $('#wargaTable tbody, #pendatangTable tbody').on('click', 'tr.warga-row, tr.pendatang-row', function (e) {
+        if (cekSel(e)) return;
         let isPendatang = $(this).hasClass('pendatang-row');
         let rowData = isPendatang ? $(this).data('pendatang') : $(this).data('warga');
         if (rowData) openActionModal(rowData, isPendatang ? 'pendatang' : 'warga');
@@ -352,6 +404,7 @@ $(document).ready(function () {
 
     $('#wargaTable tbody, #pendatangTable tbody').on('contextmenu', 'tr.warga-row, tr.pendatang-row', function (e) {
         e.preventDefault();
+        if (cekSel(e)) return;
         let isPendatang = $(this).hasClass('pendatang-row');
         let rowData = isPendatang ? $(this).data('pendatang') : $(this).data('warga');
         if (rowData) showContextMenu(e, rowData, isPendatang ? 'pendatang' : 'warga');
@@ -359,6 +412,7 @@ $(document).ready(function () {
 
     let touchTimer;
     $('#wargaTable tbody, #pendatangTable tbody').on('touchstart', 'tr.warga-row, tr.pendatang-row', function (e) {
+        if (cekSel(e)) return;
         let isPendatang = $(this).hasClass('pendatang-row');
         let rowData = isPendatang ? $(this).data('pendatang') : $(this).data('warga');
         touchTimer = setTimeout(function() { if (rowData) openActionModal(rowData, isPendatang ? 'pendatang' : 'warga'); }, 500);
@@ -384,13 +438,14 @@ $(document).ready(function () {
 
     $('#applyFilter').click(function () {
         // Filter Warga Table (Indeks Kolom Warga: RT=6, RW=7, Desa=8, Kec=9, Kab=10, Prov=11)
-        table.column(11).search($('#filterProvinsi').val()); table.column(10).search($('#filterKabupaten').val());
-        table.column(9).search($('#filterKecamatan').val()); table.column(8).search($('#filterDesa').val());
-        table.column(6).search($('#filterRT').val()); table.column(7).search($('#filterRW').val()); table.draw();
+        // (+OFS bila ada kolom checkbox di depan)
+        table.column(11 + OFS).search($('#filterProvinsi').val()); table.column(10 + OFS).search($('#filterKabupaten').val());
+        table.column(9 + OFS).search($('#filterKecamatan').val()); table.column(8 + OFS).search($('#filterDesa').val());
+        table.column(6 + OFS).search($('#filterRT').val()); table.column(7 + OFS).search($('#filterRW').val()); table.draw();
         // Filter Pendatang Table (Indeks Kolom Pendatang disesuaikan: RT=6, RW=7, Desa=8, Kec=9, Kab=10, Prov=11)
-        tablePendatang.column(11).search($('#filterProvinsi').val()); tablePendatang.column(10).search($('#filterKabupaten').val());
-        tablePendatang.column(9).search($('#filterKecamatan').val()); tablePendatang.column(8).search($('#filterDesa').val());
-        tablePendatang.column(6).search($('#filterRT').val()); tablePendatang.column(7).search($('#filterRW').val()); tablePendatang.draw();
+        tablePendatang.column(11 + OFS).search($('#filterProvinsi').val()); tablePendatang.column(10 + OFS).search($('#filterKabupaten').val());
+        tablePendatang.column(9 + OFS).search($('#filterKecamatan').val()); tablePendatang.column(8 + OFS).search($('#filterDesa').val());
+        tablePendatang.column(6 + OFS).search($('#filterRT').val()); tablePendatang.column(7 + OFS).search($('#filterRW').val()); tablePendatang.draw();
     });
 
     $('#resetFilter').click(function () {
@@ -467,6 +522,37 @@ function openMeninggalModal(idWarga, nama) {
     $('#meninggalModal').removeClass('hidden');
 }
 function closeMeninggalModal() { $('#meninggalModal').addClass('hidden'); }
-function submitDeleteWarga() { if (targetDeleteUrl && canManageData) { let form = $('#deleteWargaForm'); form.attr('action', targetDeleteUrl); form.submit(); } }
+function submitDeleteWarga() {
+    if (!canManageData) return;
+    if (targetDeleteUrl === 'MASSAL') {
+        $('#hapusMassalIds').val(idTerpilih().join(','));
+        $('#hapusMassalForm').attr('action', tabAktif === 'pendatang' ? "{{ route('pengunjung.destroyMassal') }}" : "{{ route('warga.destroyMassal') }}").submit();
+        return;
+    }
+    if (targetDeleteUrl) { let form = $('#deleteWargaForm'); form.attr('action', targetDeleteUrl); form.submit(); }
+}
+
+/* ===== HAPUS MASSAL ===== */
+function tabelAktif() { return tabAktif === 'pendatang' ? tablePendatang : table; }
+// $() milik DataTables mencakup semua baris tabel, termasuk yang sedang tidak terlihat
+function idTerpilih() { if (!tabelAktif()) return []; return tabelAktif().$('input.cek-baris:checked').map(function () { return this.value; }).get(); }
+function perbaruiBarMassal() {
+    const n = idTerpilih().length;
+    $('#jumlahTerpilih').text(n);
+    $('#labelTerpilih').text(tabAktif === 'pendatang' ? 'pendatang' : 'warga');
+    $('#barMassal').toggleClass('hidden', n === 0).toggleClass('flex', n > 0);
+}
+function batalPilih() {
+    [table, tablePendatang].forEach(function (dt) { if (dt) dt.$('input.cek-baris:checked').prop('checked', false).closest('tr').removeClass('terpilih'); });
+    $('input.cek-semua').prop('checked', false);
+    perbaruiBarMassal();
+}
+function confirmDeleteMassal() {
+    const n = idTerpilih().length;
+    if (!canManageData || n === 0) return;
+    targetDeleteUrl = 'MASSAL';
+    $('#deleteTargetNama').text(n + ' data ' + (tabAktif === 'pendatang' ? 'pendatang' : 'warga') + ' yang dipilih');
+    $('#deleteConfirmModal').removeClass('hidden');
+}
 </script>
 @endpush

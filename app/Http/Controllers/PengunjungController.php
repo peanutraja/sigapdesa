@@ -58,7 +58,7 @@ class PengunjungController extends Controller
             ]);
 
             // Gunakan redirect()->back() agar tetap di halaman register
-            return redirect()->back()->with('success', 'Laporan pendatang berhasil dikirim! Silakan menunggu konfirmasi dari RT/RW setempat.');
+            return redirect()->back()->with('success', 'Laporan pendatang berhasil dikirim! Silakan menunggu konfirmasi dari Ketua RT setempat.');
         } catch (\Exception $e) {
             return redirect()->back()->withInput()->with('error', 'Gagal mendaftar: ' . $e->getMessage());
         }
@@ -70,12 +70,13 @@ class PengunjungController extends Controller
             'status' => 'required|in:Diketahui,Ditolak'
         ]);
 
+        // Verifikasi laporan pendatang hanya oleh Ketua RT di wilayahnya
         $akses = WilayahAkses::dariSession();
-        if ($akses->hanyaLihat()) {
-            return redirect()->back()->with('error', 'Akun BPBD hanya dapat melihat data.');
+        if (!$akses->isRt()) {
+            return redirect()->back()->with('error', 'Verifikasi laporan pendatang hanya dapat dilakukan oleh Ketua RT.');
         }
         $pengunjung = DB::table('pengunjung')->where('id_pengunjung', $id)->first();
-        if (!$pengunjung || (!$akses->isGlobal() && !$akses->mencakup($pengunjung))) {
+        if (!$pengunjung || !$akses->mencakup($pengunjung)) {
             return redirect()->back()->with('error', 'Laporan pendatang tidak ditemukan atau berada di luar wilayah Anda.');
         }
 
@@ -109,5 +110,30 @@ class PengunjungController extends Controller
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Gagal menghapus data pengunjung: ' . $e->getMessage());
         }
+    }
+
+    /** Hapus banyak pendatang sekaligus (ID dikirim sebagai teks "1,2,3"). Aturan sama dengan destroy(). */
+    public function destroyMassal(Request $request)
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', (string) $request->input('ids'))))));
+        if (!$ids) {
+            return redirect()->back()->with('error', 'Pilih minimal satu data pendatang terlebih dahulu.');
+        }
+        $akses = WilayahAkses::dariSession();
+        if (!$akses->isGlobal() && !$akses->isRt()) {
+            return redirect()->back()->with('error', 'Anda tidak berhak menghapus data pendatang.');
+        }
+
+        $boleh = DB::table('pengunjung')->whereIn('id_pengunjung', $ids)->get()
+            ->filter(fn($p) => $akses->isGlobal() || $akses->mencakup($p))
+            ->pluck('id_pengunjung')->all();
+        if (!$boleh) {
+            return redirect()->back()->with('error', 'Tidak ada data pendatang yang dihapus (di luar wilayah Anda atau sudah tidak ada).');
+        }
+        DB::table('pengunjung')->whereIn('id_pengunjung', $boleh)->delete();
+
+        $dilewati = count($ids) - count($boleh);
+        return redirect()->back()->with('success', count($boleh) . ' data pendatang berhasil dihapus.'
+            . ($dilewati ? " $dilewati data dilewati (di luar wilayah Anda atau sudah tidak ada)." : ''));
     }
 }

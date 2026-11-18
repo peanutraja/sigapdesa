@@ -42,9 +42,19 @@
 
     <!-- Form Tambah Akun -->
     <div class="bg-white border border-slate-200 shadow-sm p-5 sm:p-6 rounded-2xl space-y-4">
-        <h3 class="text-base sm:text-lg font-extrabold text-rose-600 mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
-            <i class="fas fa-user-plus"></i> Form Buat Akun Admin
-        </h3>
+        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+            <h3 id="judul_form" class="text-base sm:text-lg font-extrabold text-rose-600 flex items-center gap-2">
+                <i class="fas fa-user-plus"></i> Form Buat Akun Admin
+            </h3>
+            <button type="button" id="btn_batal_edit" onclick="batalEdit()" class="hidden items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer">
+                <i class="fas fa-times"></i> Batal Edit
+            </button>
+        </div>
+
+        <div id="info_edit" class="hidden items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+            <i class="fas fa-pen mt-0.5"></i>
+            <span>Sedang mengubah akun <b id="info_edit_nama"></b>. Kosongkan kolom password bila tidak ingin menggantinya.</span>
+        </div>
 
         @unless($isGmlsUser)
             <div class="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
@@ -53,23 +63,24 @@
             </div>
         @endunless
 
-        <form action="{{ route('admin.user.store') }}" method="POST" class="space-y-4">
+        <form id="form_akun" action="{{ route('admin.user.store') }}" method="POST" class="space-y-4">
             @csrf
+            <input type="hidden" name="_method" id="form_method" value="PUT" disabled>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Nama Pengguna</label>
-                    <input type="text" name="nama_pengguna" required placeholder="Contoh: Pak RW 01 Situregen" class="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500" />
+                    <input type="text" name="nama_pengguna" id="nama_pengguna" required placeholder="Contoh: Pak RW 01 Situregen" class="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500" />
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Username Login</label>
-                    <input type="text" name="username" required placeholder="rw01_situregen" class="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500" />
+                    <input type="text" name="username" id="username" required placeholder="rw01_situregen" class="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500" />
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Password</label>
-                    <input type="password" name="password" required placeholder="******" class="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500" />
+                    <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Password <span id="ket_password" class="hidden normal-case font-semibold text-slate-400">(kosongkan bila tidak diganti)</span></label>
+                    <input type="password" name="password" id="password" required minlength="6" placeholder="******" class="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500" />
                 </div>
 
                 <div>
@@ -86,6 +97,15 @@
                         <option value="kepala_desa">Kepala Desa / Sekdes (Akses 1 Desa)</option>
                         <option value="ketua_rw">Ketua RW (Akses Gabungan RT di RW)</option>
                         <option value="ketua_rt">Ketua RT (Akses 1 RT Spesifik)</option>
+                    </select>
+                </div>
+
+                <!-- Status akun: hanya muncul saat mengedit akun orang lain -->
+                <div id="f_status" class="hidden">
+                    <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Status Akun</label>
+                    <select name="status_aktif" id="status_aktif" class="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500">
+                        <option value="1">Aktif (bisa login)</option>
+                        <option value="0">Nonaktif (tidak bisa login)</option>
                     </select>
                 </div>
             </div>
@@ -161,7 +181,7 @@
                 </div>
             </div>
 
-            <button type="submit" class="w-full px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs rounded-xl shadow-sm transition inline-flex items-center justify-center gap-2 cursor-pointer">
+            <button type="submit" id="btn_submit" class="w-full px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs rounded-xl shadow-sm transition inline-flex items-center justify-center gap-2 cursor-pointer">
                 <i class="fas fa-save"></i> Terbitkan Akun!
             </button>
         </form>
@@ -173,9 +193,20 @@
             <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
                 <i class="fas fa-users-cog text-rose-600"></i> Daftar Akun Admin Terdaftar
             </h3>
-            <span class="text-xs text-slate-500 font-bold">
-                Total: <b class="text-rose-600">{{ count($users ?? []) }}</b> Akun Aktif
-            </span>
+            <div class="flex flex-wrap items-center gap-2">
+                @if($isGmlsUser)
+                    <form method="GET" action="{{ route('admin.user.index') }}">
+                        <select name="pembuat" onchange="this.form.submit()" class="bg-white text-slate-700 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-semibold">
+                            <option value="">Semua pembuat</option>
+                            <option value="pemdes" {{ ($filterPembuat ?? '') === 'pemdes' ? 'selected' : '' }}>Dibuat Pemerintah Desa</option>
+                            <option value="gmls" {{ ($filterPembuat ?? '') === 'gmls' ? 'selected' : '' }}>Dibuat GMLS</option>
+                        </select>
+                    </form>
+                @endif
+                <span class="text-xs text-slate-500 font-bold">
+                    Total: <b class="text-rose-600">{{ count($users ?? []) }}</b> Akun
+                </span>
+            </div>
         </div>
 
         <div class="overflow-x-auto">
@@ -187,6 +218,7 @@
                         <th class="py-3.5 px-3">Username</th>
                         <th class="py-3.5 px-3 text-center">Role / Jabatan</th>
                         <th class="py-3.5 px-3">Cakupan Wilayah</th>
+                        <th class="py-3.5 px-3">Dibuat Oleh</th>
                         <th class="py-3.5 px-3 text-center">Aksi</th>
                     </tr>
                 </thead>
@@ -258,29 +290,68 @@
                                         @endif
                                     </div>
                                 @endif
+                                @if(!(int) data_get($u, 'status_aktif', 1))
+                                    <span class="inline-block mt-1 px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[9px] font-bold uppercase">Nonaktif</span>
+                                @endif
+                            </td>
+                            <td class="py-3.5 px-3 text-[11px]">
+                                @php $pembuat = data_get($u, 'dibuat_oleh'); @endphp
+                                @if($pembuat)
+                                    <span class="font-mono font-semibold text-slate-700">{{ $pembuat }}</span>
+                                    @if(data_get($u, 'role_pembuat'))
+                                        <span class="block text-[10px] text-slate-400 font-semibold">{{ $labelRolePembuat[data_get($u, 'role_pembuat')] ?? data_get($u, 'role_pembuat') }}</span>
+                                    @endif
+                                @else
+                                    <span class="text-slate-400 italic">-</span>
+                                @endif
+                                @if(data_get($u, 'created_at'))
+                                    <span class="block text-[10px] text-slate-400">{{ \Carbon\Carbon::parse(data_get($u, 'created_at'))->timezone('Asia/Jakarta')->format('d/m/Y') }}</span>
+                                @endif
                             </td>
                             <td class="py-3.5 px-3 text-center">
                                 @php
-                                    // Sama dengan aturan di AdminUserController::destroy
-                                    $bisaHapus = $idAdmin && (int) $idAdmin !== $idAdminSaya
-                                        && ($isGmlsUser || in_array($roleVal, ['kepala_desa', 'ketua_rw', 'ketua_rt']));
+                                    $akunSaya = (int) $idAdmin === $idAdminSaya;
+                                    // Sama dengan aturan di AdminUserController::update / destroy
+                                    $bawahan = in_array($roleVal, ['kepala_desa', 'ketua_rw', 'ketua_rt']);
+                                    $bisaEdit = $idAdmin && ($isGmlsUser || $akunSaya || $bawahan);
+                                    $bisaHapus = $idAdmin && !$akunSaya && ($isGmlsUser || $bawahan);
+                                    $dataEdit = [
+                                        'id' => (int) $idAdmin, 'url' => route('admin.user.update', $idAdmin),
+                                        'nama_pengguna' => data_get($u, 'nama_pengguna') ?? data_get($u, 'nama_lengkap'),
+                                        'username' => $uname, 'role' => $roleVal, 'can_create_akun' => (int) $canCreate,
+                                        'status_aktif' => (int) data_get($u, 'status_aktif', 1), 'akun_saya' => $akunSaya,
+                                        'id_provinsi' => data_get($u, 'id_provinsi'), 'id_kabupaten' => data_get($u, 'id_kabupaten'),
+                                        'id_kecamatan' => data_get($u, 'id_kecamatan'), 'id_desa' => data_get($u, 'id_desa'),
+                                        'id_rw' => data_get($u, 'id_rw'), 'id_rt' => data_get($u, 'id_rt'),
+                                    ];
                                 @endphp
-                                @if(!$bisaHapus)
-                                    <span class="text-[10px] text-slate-400 font-semibold">{{ (int) $idAdmin === $idAdminSaya ? 'Akun Anda' : '-' }}</span>
-                                @else
-                                    <form action="{{ route('admin.user.destroy', $idAdmin) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun admin ini?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer" title="Hapus Akun Admin">
-                                            <i class="fas fa-trash-alt text-[10px]"></i> Hapus
+                                <div class="flex items-center justify-center gap-1.5">
+                                    @if($bisaEdit)
+                                        <button type="button" onclick='editAkun(@json($dataEdit))' class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer" title="Edit Akun">
+                                            <i class="fas fa-pen text-[10px]"></i> Edit
                                         </button>
-                                    </form>
+                                    @endif
+                                    @if($bisaHapus)
+                                        <form action="{{ route('admin.user.destroy', $idAdmin) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun admin ini?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer" title="Hapus Akun Admin">
+                                                <i class="fas fa-trash-alt text-[10px]"></i> Hapus
+                                            </button>
+                                        </form>
+                                    @endif
+                                    @if(!$bisaEdit && !$bisaHapus)
+                                        <span class="text-[10px] text-slate-400 font-semibold">-</span>
+                                    @endif
+                                </div>
+                                @if($akunSaya)
+                                    <span class="block mt-1 text-[10px] text-slate-400 font-semibold">Akun Anda</span>
                                 @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center py-6 text-slate-400 font-medium">
+                            <td colspan="7" class="text-center py-6 text-slate-400 font-medium">
                                 Belum ada akun admin wilayah terdaftar.
                             </td>
                         </tr>
@@ -452,28 +523,97 @@ function toggleWilayah() {
     }
 }
 
-function loadRwOptions() {
-    if ($('#rw option').length <= 1) {
-        $.get('{{ route('get.rw') }}', function(data) {
-            let options = '<option value="">-- Pilih RW --</option>';
-            $.each(data, function(key, val) {
-                options += `<option value="${val.id_rw}">RW ${val.nomor_rw}</option>`;
-            });
-            $('#rw').html(options);
-        });
+function loadRwOptions(pilih) {
+    if ($('#rw option').length > 1) {
+        if (pilih !== undefined) $('#rw').val(pilih || '');
+        return $.Deferred().resolve().promise();
     }
+    return $.get('{{ route('get.rw') }}', function(data) {
+        let options = '<option value="">-- Pilih RW --</option>';
+        $.each(data, function(key, val) {
+            options += `<option value="${val.id_rw}">RW ${val.nomor_rw}</option>`;
+        });
+        $('#rw').html(options);
+        if (pilih !== undefined) $('#rw').val(pilih || '');
+    });
 }
 
-function loadRtOptions() {
-    if ($('#rt option').length <= 1) {
-        $.get('{{ route('get.rt') }}', function(data) {
-            let options = '<option value="">-- Pilih RT --</option>';
-            $.each(data, function(key, val) {
-                options += `<option value="${val.id_rt}">RT ${val.nomor_rt}</option>`;
-            });
-            $('#rt').html(options);
-        });
+function loadRtOptions(pilih) {
+    if ($('#rt option').length > 1) {
+        if (pilih !== undefined) $('#rt').val(pilih || '');
+        return $.Deferred().resolve().promise();
     }
+    return $.get('{{ route('get.rt') }}', function(data) {
+        let options = '<option value="">-- Pilih RT --</option>';
+        $.each(data, function(key, val) {
+            options += `<option value="${val.id_rt}">RT ${val.nomor_rt}</option>`;
+        });
+        $('#rt').html(options);
+        if (pilih !== undefined) $('#rt').val(pilih || '');
+    });
+}
+
+/* ===== MODE EDIT AKUN ===== */
+const URL_SIMPAN = '{{ route('admin.user.store') }}';
+
+// Isi dropdown wilayah berantai (provinsi → kabupaten → kecamatan → desa) dengan nilai akun yang diedit
+function isiBerantai(url, param, idInduk, $select, kolomId, kolomNama, label, pilih) {
+    if (!idInduk) return $.Deferred().resolve().promise();
+    const data = {}; data[param] = idInduk;
+    return $.getJSON(url, data).then(function(rows) {
+        let options = `<option value="">-- Pilih ${label} --</option>`;
+        $.each(rows || [], function(_, r) { options += `<option value="${r[kolomId]}">${r[kolomNama]}</option>`; });
+        $select.html(options).val(pilih || '');
+    });
+}
+
+function editAkun(a) {
+    const $f = $('#form_akun');
+    $f.attr('action', a.url);
+    $('#form_method').prop('disabled', false);
+    $('#judul_form').html('<i class="fas fa-user-edit"></i> Edit Akun Admin');
+    $('#info_edit_nama').text(a.nama_pengguna + ' (' + a.username + ')');
+    $('#info_edit, #btn_batal_edit').removeClass('hidden').addClass('flex');
+    $('#btn_submit').removeClass('bg-rose-600 hover:bg-rose-700').addClass('bg-amber-500 hover:bg-amber-600')
+        .html('<i class="fas fa-save"></i> Simpan Perubahan');
+    $('#password').prop('required', false).val('');
+    $('#ket_password').removeClass('hidden');
+
+    $('#nama_pengguna').val(a.nama_pengguna);
+    $('#username').val(a.username);
+    $('#status_aktif').val(String(a.status_aktif));
+    $('#f_status').toggleClass('hidden', !!a.akun_saya);
+
+    // Jabatan & wilayah akun sendiri tidak bisa diubah (agar tidak terkunci dari sistem)
+    $('#select_role').val(a.role).prop('disabled', !!a.akun_saya).trigger('change');
+    $('#can_create_akun').prop('checked', !!a.can_create_akun);
+    if (a.akun_saya) {
+        $('#box_wilayah, #box_izin_akun').addClass('hidden').removeClass('flex');
+    }
+
+    // Isi wilayah berantai
+    $('#provinsi').val(a.id_provinsi || '');
+    isiBerantai('{{ route('get.kabupaten') }}', 'id_provinsi', a.id_provinsi, $('#kabupaten'), 'id_kabupaten', 'nama_kabupaten', 'Kabupaten', a.id_kabupaten)
+        .then(() => isiBerantai('{{ route('get.kecamatan') }}', 'id_kabupaten', a.id_kabupaten, $('#kecamatan'), 'id_kecamatan', 'nama_kecamatan', 'Kecamatan', a.id_kecamatan))
+        .then(() => isiBerantai('{{ route('get.desa') }}', 'id_kecamatan', a.id_kecamatan, $('#desa'), 'id_desa', 'nama_desa', 'Desa', a.id_desa));
+    loadRwOptions(a.id_rw);
+    loadRtOptions(a.id_rt);
+
+    $('html, body').animate({ scrollTop: $f.closest('.bg-white').offset().top - 20 }, 300);
+}
+
+function batalEdit() {
+    const $f = $('#form_akun');
+    $f[0].reset();
+    $f.attr('action', URL_SIMPAN);
+    $('#form_method').prop('disabled', true);
+    $('#judul_form').html('<i class="fas fa-user-plus"></i> Form Buat Akun Admin');
+    $('#info_edit, #btn_batal_edit').addClass('hidden').removeClass('flex');
+    $('#btn_submit').removeClass('bg-amber-500 hover:bg-amber-600').addClass('bg-rose-600 hover:bg-rose-700')
+        .html('<i class="fas fa-save"></i> Terbitkan Akun!');
+    $('#password').prop('required', true);
+    $('#ket_password, #f_status').addClass('hidden');
+    $('#select_role').prop('disabled', false).val('').trigger('change');
 }
 </script>
 @endsection

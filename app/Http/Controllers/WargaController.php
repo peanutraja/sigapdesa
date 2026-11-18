@@ -386,21 +386,7 @@ class WargaController extends Controller
         }
 
         try {
-            $hapus = DB::transaction(function () use ($id) {
-                $warga = DB::table('warga')->where('id_warga', $id)->first(['id_kk', 'id_rumah']);
-                LogAktivitas::catat('hapus', LogAktivitas::potret($id), null);
-                DB::table('pengajuan_update')->where('id_warga', $id)->delete();
-                DB::table('warga')->where('id_warga', $id)->delete();
-
-                // KK & rumah ikut terhapus bila warga ini penghuni terakhirnya
-                $kkAda = $warga->id_kk && DB::table('keluarga')->where('id_kk', $warga->id_kk)->exists();
-                $rumahAda = $warga->id_rumah && DB::table('rumah')->where('id_rumah', $warga->id_rumah)->exists();
-                DataYatim::bersihkan($warga->id_kk, $warga->id_rumah);
-                return [
-                    'kk' => $kkAda && !DB::table('keluarga')->where('id_kk', $warga->id_kk)->exists(),
-                    'rumah' => $rumahAda && !DB::table('rumah')->where('id_rumah', $warga->id_rumah)->exists(),
-                ];
-            });
+            $hapus = $this->hapusSatuWarga($id);
 
             $pesan = 'Data warga berhasil dihapus!';
             if ($hapus['kk'] || $hapus['rumah']) {
@@ -411,6 +397,69 @@ class WargaController extends Controller
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Gagal menghapus data warga: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Hapus banyak warga sekaligus (checkbox di Daftar Warga). Aturan hak akses & log sama dengan
+     * hapus satu per satu; warga di luar wilayah pengguna dilewati.
+     * ID dikirim sebagai satu teks "1,2,3" agar tidak terpotong batas max_input_vars PHP.
+     */
+    public function destroyMassal(Request $request)
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', (string) $request->input('ids'))))));
+        if (!$ids) {
+            return redirect()->back()->with('error', 'Pilih minimal satu data warga terlebih dahulu.');
+        }
+        @set_time_limit(300);
+
+        $berhasil = $dilewati = $kk = $rumah = 0;
+        foreach ($ids as $id) {
+            if ($this->cekHakKelolaWarga($id)) {
+                $dilewati++;
+                continue;
+            }
+            try {
+                $hasil = $this->hapusSatuWarga($id);
+                $berhasil++;
+                $kk += $hasil['kk'] ? 1 : 0;
+                $rumah += $hasil['rumah'] ? 1 : 0;
+            } catch (\Exception $e) {
+                $dilewati++;
+            }
+        }
+
+        if (!$berhasil) {
+            return redirect()->back()->with('error', 'Tidak ada data warga yang dihapus (di luar wilayah Anda atau sudah tidak ada).');
+        }
+        $pesan = "$berhasil data warga berhasil dihapus.";
+        if ($kk || $rumah) {
+            $pesan .= ' Ikut terhapus karena tidak ada anggota lain: ' . implode(' dan ', array_filter([
+                $kk ? "$kk Kartu Keluarga" : null, $rumah ? "$rumah data rumah" : null,
+            ])) . '.';
+        }
+        if ($dilewati) {
+            $pesan .= " $dilewati data dilewati (di luar wilayah Anda atau sudah tidak ada).";
+        }
+        return redirect()->back()->with('success', $pesan);
+    }
+
+    /** Hapus satu warga beserta log-nya; KK & rumah ikut terhapus bila warga ini penghuni terakhirnya. */
+    private function hapusSatuWarga($id): array
+    {
+        return DB::transaction(function () use ($id) {
+            $warga = DB::table('warga')->where('id_warga', $id)->first(['id_kk', 'id_rumah']);
+            LogAktivitas::catat('hapus', LogAktivitas::potret($id), null);
+            DB::table('pengajuan_update')->where('id_warga', $id)->delete();
+            DB::table('warga')->where('id_warga', $id)->delete();
+
+            $kkAda = $warga->id_kk && DB::table('keluarga')->where('id_kk', $warga->id_kk)->exists();
+            $rumahAda = $warga->id_rumah && DB::table('rumah')->where('id_rumah', $warga->id_rumah)->exists();
+            DataYatim::bersihkan($warga->id_kk, $warga->id_rumah);
+            return [
+                'kk' => $kkAda && !DB::table('keluarga')->where('id_kk', $warga->id_kk)->exists(),
+                'rumah' => $rumahAda && !DB::table('rumah')->where('id_rumah', $warga->id_rumah)->exists(),
+            ];
+        });
     }
 
     /**

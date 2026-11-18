@@ -67,8 +67,8 @@
             </div>
             <div>
                 <h2 class="text-2xl font-black text-slate-900 tracking-tight">Selamat Datang</h2>
-                <p class="text-sm font-medium text-slate-500 mt-1">Sistem Informasi Geografis Pendataan Penduduk Desa</p>
-                <p class="text-sm font-medium text-slate-500 mt-1">Gugus Mitigasi Lebak Selatan</p>
+                <p class="text-xs font-semibold text-slate-500 mt-1.5 leading-snug sm:whitespace-nowrap" style="text-wrap: balance;">Sistem Informasi Geografis Pendataan Penduduk Desa</p>
+                <p class="text-xs font-medium text-slate-400 mt-0.5">Gugus Mitigasi Lebak Selatan</p>
             </div>
         </div>
 

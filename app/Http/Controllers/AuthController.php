@@ -75,9 +75,9 @@ class AuthController extends Controller
 
             if ($pengunjung) {
                 if ($pengunjung->status_laporan === 'Menunggu') {
-                    return redirect()->route('login')->with('error', 'Akun pendatang Anda sedang menunggu konfirmasi RT/RW.');
+                    return redirect()->route('login')->with('error', 'Akun pendatang Anda sedang menunggu konfirmasi Ketua RT.');
                 } elseif ($pengunjung->status_laporan === 'Ditolak') {
-                    return redirect()->route('login')->with('error', 'Laporan pendatang Anda ditolak oleh RT/RW.');
+                    return redirect()->route('login')->with('error', 'Laporan pendatang Anda ditolak oleh Ketua RT.');
                 }
 
                 // Jika sudah 'Diketahui' (diterima)

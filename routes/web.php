@@ -26,15 +26,19 @@ Route::middleware(['cek.session:admin'])->group(function () {
 
     // Status & hapus laporan pendatang oleh pengurus wilayah
     Route::post('/pengunjung/{id}/status', [PengunjungController::class, 'updateStatus'])->name('pengunjung.updateStatus');
-    Route::delete('/pengunjung/{id}', [PengunjungController::class, 'destroy'])->name('pengunjung.destroy');
+    Route::post('/pengunjung/hapus-massal', [PengunjungController::class, 'destroyMassal'])->name('pengunjung.destroyMassal');
+    Route::delete('/pengunjung/{id}',[PengunjungController::class, 'destroy'])->name('pengunjung.destroy');
 
     // Manajemen Akun Pengelola oleh GMLS
     Route::get('/kelola-user', [AdminUserController::class, 'index'])->name('admin.user.index');
     Route::post('/kelola-user', [AdminUserController::class, 'store'])->name('admin.user.store');
+    Route::put('/kelola-user/{id}', [AdminUserController::class, 'update'])->name('admin.user.update');
     Route::delete('/kelola-user/{id}', [AdminUserController::class, 'destroy'])->name('admin.user.destroy');
 
     // Log aktivitas perubahan data warga (khusus GMLS, hanya baca)
     Route::get('/log-aktivitas', [LogAktivitasController::class, 'index'])->name('admin.log.index');
+    Route::post('/log-aktivitas/sembunyikan', [LogAktivitasController::class, 'sembunyikan'])->name('admin.log.sembunyikan');
+    Route::post('/log-aktivitas/tampilkan', [LogAktivitasController::class, 'tampilkan'])->name('admin.log.tampilkan');
 
     // Verifikasi Pengajuan Update Data Warga
     Route::get('/verifikasi-pengajuan', [WargaController::class, 'indexPengajuan'])->name('admin.pengajuan.index');
@@ -53,7 +57,8 @@ Route::middleware(['cek.session:admin'])->group(function () {
     Route::get('/daftar-warga', [WargaController::class, 'daftarWarga'])->name('warga.index');
     Route::get('/warga/{id}/edit', [WargaController::class, 'edit'])->name('warga.edit');
     Route::put('/warga/{id}', [WargaController::class, 'update'])->name('warga.update');
-    Route::delete('/warga/{id}', [WargaController::class, 'destroy'])->name('warga.destroy');
+    Route::post('/warga/hapus-massal', [WargaController::class, 'destroyMassal'])->name('warga.destroyMassal');
+    Route::delete('/warga/{id}',[WargaController::class, 'destroy'])->name('warga.destroy');
     Route::post('/warga/{id}/meninggal', [WargaController::class, 'meninggal'])->name('warga.meninggal');
 
     // Peta sebaran rumah penduduk (menu Peta Sebaran Penduduk)

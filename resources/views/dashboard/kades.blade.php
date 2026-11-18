@@ -57,51 +57,6 @@
         <a href="{{ route('warga.index') }}" class="px-4 py-2.5 rounded-2xl text-xs font-bold bg-slate-900 hover:bg-black text-white transition-all flex items-center gap-2 shrink-0 ml-auto"><i class="fas fa-address-book text-rose-400"></i> Lihat Daftar Warga Desa</a>
     </div>
 
-    <!-- Panel Laporan Pendatang Baru -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
-        <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">Notifikasi Pendatang Baru</h3>
-        @if(session('success')) <div class="mb-4 bg-emerald-50 text-emerald-600 px-4 py-3 rounded-lg text-sm">{{ session('success') }}</div> @endif
-        @if(isset($laporan_pendatang) && count($laporan_pendatang) > 0)
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left text-slate-600">
-                    <thead class="text-xs text-slate-500 uppercase bg-slate-50">
-                        <tr><th class="px-4 py-3">Nama Lengkap</th><th class="px-4 py-3">Asal Daerah</th><th class="px-4 py-3">Tujuan</th><th class="px-4 py-3">Lama (Hari)</th><th class="px-4 py-3">Aksi</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach($laporan_pendatang as $p)
-                        <tr class="border-b">
-                            <td class="px-4 py-3 font-semibold text-slate-800">{{ $p->nama_lengkap }} <br><span class="text-xs font-normal text-slate-500">{{ $p->nik }}</span></td>
-                            <td class="px-4 py-3">{{ $p->asal_daerah }}</td><td class="px-4 py-3">{{ $p->tujuan_kunjungan }}</td><td class="px-4 py-3">{{ $p->lama_kunjungan }} Hari</td>
-                            <td class="px-4 py-3 flex gap-2">
-                                <button type="button" onclick="document.getElementById('modal_pendatang_{{ $p->id_pengunjung ?? $p->id }}').showModal()" class="bg-sky-500 hover:bg-sky-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Detail</button>
-                                <form action="{{ route('pengunjung.updateStatus', $p->id_pengunjung ?? $p->id) }}" method="POST">@csrf <input type="hidden" name="status" value="Diketahui"><button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold" onclick="return confirm('Konfirmasi laporan ini?')">Terima</button></form>
-                                <form action="{{ route('pengunjung.updateStatus', $p->id_pengunjung ?? $p->id) }}" method="POST">@csrf <input type="hidden" name="status" value="Ditolak"><button type="submit" class="bg-rose-500 hover:bg-rose-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold" onclick="return confirm('Tolak laporan ini?')">Tolak</button></form>
-                            </td>
-                        </tr>
-                        <!-- Modal Tampilan DaisyUI / Tailwind untuk Detail Pendatang -->
-                        <dialog id="modal_pendatang_{{ $p->id_pengunjung ?? $p->id }}" class="modal">
-                            <div class="modal-box bg-white text-slate-800 rounded-2xl w-11/12 max-w-lg p-6">
-                                <h3 class="font-black text-lg text-slate-900 border-b pb-3 mb-4 uppercase">Informasi Lengkap Pendatang</h3>
-                                <div class="space-y-3 text-sm">
-                                    <div class="grid grid-cols-3 gap-2 border-b border-slate-100 pb-2"><span class="text-slate-500 font-semibold">Nama Lengkap</span><span class="col-span-2 font-bold text-slate-900">: {{ $p->nama_lengkap }}</span></div>
-                                    <div class="grid grid-cols-3 gap-2 border-b border-slate-100 pb-2"><span class="text-slate-500 font-semibold">NIK</span><span class="col-span-2 font-bold text-slate-900">: {{ $p->nik }}</span></div>
-                                    <div class="grid grid-cols-3 gap-2 border-b border-slate-100 pb-2"><span class="text-slate-500 font-semibold">No. Telp / WA</span><span class="col-span-2 font-bold text-slate-900">: {{ $p->nomor_telepon }}</span></div>
-                                    <div class="grid grid-cols-3 gap-2 border-b border-slate-100 pb-2"><span class="text-slate-500 font-semibold">Alamat Asal</span><span class="col-span-2 font-bold text-slate-900">: {{ $p->asal_daerah }}</span></div>
-                                    <div class="grid grid-cols-3 gap-2 border-b border-slate-100 pb-2"><span class="text-slate-500 font-semibold">Tujuan Kunjungan</span><span class="col-span-2 font-bold text-slate-900">: {{ $p->tujuan_kunjungan }}</span></div>
-                                    <div class="grid grid-cols-3 gap-2 border-b border-slate-100 pb-2"><span class="text-slate-500 font-semibold">Lama Kunjungan</span><span class="col-span-2 font-bold text-slate-900">: {{ $p->lama_kunjungan }} Hari</span></div>
-                                </div>
-                                <div class="modal-action mt-6"><form method="dialog"><button class="btn btn-sm bg-slate-200 hover:bg-slate-300 text-slate-700 border-none rounded-xl px-6">Tutup</button></form></div>
-                            </div>
-                        </dialog>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @else
-            <p class="text-slate-500 text-sm italic">Belum ada laporan pendatang baru saat ini.</p>
-        @endif
-    </div>
-
     <!-- TAB 1 -->
     <div x-show="activeTab === 'dashboard'" x-transition class="space-y-6">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -1,64 +1,105 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>
-
 <p align="center">
-<a href="https://travis-ci.org/laravel/framework"><img src="https://travis-ci.org/laravel/framework.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+  <img src="public/img/sigapdesa_logo.png" alt="Logo Sigapdesa" height="110">
+  &nbsp;&nbsp;
+  <img src="public/img/gmls_logo.png" alt="Logo Gugus Mitigasi Lebak Selatan" height="110">
 </p>
 
-## About Laravel
+<h1 align="center">Sigapdesa</h1>
+<p align="center"><b>Sistem Informasi Geografis Penanggulangan Bencana Desa</b><br>
+<i>"Melindungi Desa Melalui Data"</i></p>
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+<p align="center">
+  <a href="https://sigapdesa.gmls.org">sigapdesa.gmls.org</a> ·
+  Dikembangkan untuk Gugus Mitigasi Lebak Selatan (GMLS)
+</p>
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Tentang
 
-## Learning Laravel
+Sigapdesa adalah aplikasi web untuk mendata penduduk desa per rumah dan memetakannya. Dengan Sigapdesa, petugas dapat langsung melihat rumah mana yang dihuni lansia, balita, ibu hamil, atau penyandang disabilitas, serta rumah mana yang berada di zona rawan bencana. Saat bencana datang, warga yang paling perlu ditolong dapat ditemukan lebih cepat.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Wilayah awal penerapan: Kecamatan Panggarangan, Kabupaten Lebak, Banten.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 1500 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Fitur
 
-## Laravel Sponsors
+| Modul | Fungsi |
+| --- | --- |
+| Login dan sesi | Satu halaman login untuk pengelola, warga (NIK + tanggal lahir), dan pendatang |
+| Dashboard | Ringkasan penduduk dan kelompok rentan sesuai peran dan wilayah akun |
+| Input data penduduk | Formulir per Kartu Keluarga, titik rumah di peta, cek nomor KK, impor/ekspor CSV |
+| Daftar warga | Cari, ubah, hapus (satuan/massal), dan tandai warga meninggal |
+| Peta sebaran penduduk | Peta rumah warga dengan filter kelompok rentan dan peta dasar citra satelit |
+| Zona rawan bencana | Tingkat bahaya tiap rumah dari InaRISK BNPB (7 jenis bahaya) dan rekap zona rawan |
+| Verifikasi pengajuan | Warga mengajukan perubahan data, Ketua RT menyetujui atau menolak |
+| Pendatang | Pendaftaran mandiri, verifikasi Ketua RT, lapor kepulangan |
+| Kelola akun dan log | Akun pengelola berjenjang dan Log Aktivitas perubahan data warga |
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+## Peran pengguna
 
-### Premium Partners
+| Peran | Cakupan | Hak utama |
+| --- | --- | --- |
+| GMLS | Seluruh wilayah | Semua fitur, membuat semua akun, Log Aktivitas |
+| BPBD | Seluruh Indonesia | Hanya melihat |
+| Bupati / Camat | Kabupaten / kecamatan | Melihat dashboard, daftar warga, peta |
+| Pemerintah Desa | Satu desa | Melihat data desa; bila diberi hak, membuat akun Kepala Desa, RW, RT |
+| Kepala Desa / Ketua RW | Desa / RW | Melihat data wilayahnya |
+| Ketua RT | Satu RT | Input dan ubah data warga, verifikasi pengajuan dan pendatang |
+| Warga | Data dirinya | Mengajukan perubahan data |
+| Pendatang | Data dirinya | Mendaftar dan lapor kepulangan |
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[Many](https://www.many.co.uk)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[OP.GG](https://op.gg)**
-- **[WebReinvent](https://webreinvent.com/?utm_source=laravel&utm_medium=github&utm_campaign=patreon-sponsors)**
-- **[Lendio](https://lendio.com)**
+## Alur kerja
 
-## Contributing
+1. GMLS membuat akun Pemerintah Desa, lalu Pemerintah Desa membuat akun Ketua RT.
+2. Ketua RT login dan menginput data warga, Kartu Keluarga, serta titik rumah di peta.
+3. Data langsung tampil di Peta Sebaran dan dianalisis tingkat bahayanya dengan InaRISK.
+4. Warga login untuk mengajukan perubahan data; Ketua RT menyetujui atau menolak.
+5. Pendatang mendaftar sendiri; Ketua RT memverifikasi; pendatang melapor saat pulang.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Teknologi
 
-## Code of Conduct
+- **Backend:** PHP 8.0, Laravel 8
+- **Database:** MySQL / MariaDB
+- **Tampilan:** Blade, Tailwind CSS, Alpine.js, DataTables, Select2, Chart.js, Font Awesome
+- **Peta:** Leaflet 1.9.4, Leaflet.markercluster, peta dasar Esri
+- **Data bahaya:** [InaRISK BNPB](https://inarisk.bnpb.go.id)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Instalasi lokal
 
-## Security Vulnerabilities
+Kebutuhan: PHP 8.0, Composer, MySQL/MariaDB (misalnya XAMPP), Git.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+git clone https://github.com/peanutraja/sigapdesa.git
+cd sigapdesa
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-## License
+1. Buat database `sigapdesa`, lalu isi `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` di `.env`.
+2. Impor file SQL database Sigapdesa (tabel dasar dan data wilayah) lewat phpMyAdmin. File ini tidak disimpan di repo karena berisi data penduduk; minta ke pengelola GMLS.
+3. Jalankan migrasi terbaru dan server:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan migrate
+php artisan serve
+```
+
+4. Buka `http://127.0.0.1:8000/login`.
+
+Pengaturan opsional InaRISK di `.env`: `INARISK_BASE_URL`, `INARISK_TIMEOUT`, `INARISK_ZONA_LAYER`.
+
+## Struktur folder penting
+
+| Folder | Isi |
+| --- | --- |
+| `app/Http/Controllers` | Logika tiap modul (warga, penduduk, peta, InaRISK, akun, log) |
+| `app/Services/WilayahAkses.php` | Pembatasan data per wilayah dan peran |
+| `config/inarisk.php` | Daftar layer bahaya InaRISK dan batas tingkat bahaya |
+| `database/migrations` | Perubahan struktur tabel |
+| `resources/views` | Tampilan (Blade) |
+| `routes/web.php` | Daftar halaman dan hak akses sesi |
+
+## Pengembang
+
+Dikembangkan untuk **Gugus Mitigasi Lebak Selatan (GMLS)**.

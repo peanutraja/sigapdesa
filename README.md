@@ -77,7 +77,8 @@ php artisan key:generate
 ```
 
 1. Buat database `sigapdesa`, lalu isi `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` di `.env`.
-2. Impor file SQL database Sigapdesa (tabel dasar dan data wilayah) lewat phpMyAdmin. File ini tidak disimpan di repo karena berisi data penduduk; minta ke pengelola GMLS.
+2. Impor file [`database/sigapdesa.sql`](database/sigapdesa.sql) (struktur tabel dan data wilayah, tanpa data penduduk) lewat phpMyAdmin.
+   **Akun login awal tidak dicantumkan.** Untuk mendapatkannya, hubungi pemilik repo [peanutraja](https://github.com/peanutraja).
 3. Jalankan migrasi terbaru dan server:
 
 ```bash

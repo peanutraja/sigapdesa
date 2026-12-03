@@ -5,7 +5,7 @@
 </p>
 
 <h1 align="center">Sigapdesa</h1>
-<p align="center"><b>Sistem Informasi Geografis Penanggulangan Bencana Desa</b><br>
+<p align="center"><b>"Sistem Informasi Geografis Pendataan Penduduk Desa</b><br>
 <i>"Melindungi Desa Melalui Data"</i></p>
 
 <p align="center">
